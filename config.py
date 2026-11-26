@@ -11,13 +11,28 @@ load_dotenv()
 PROFILE_PATH = Path("resume_profile.json")
 
 
+def empty_profile() -> dict:
+    """Neutral starter profile — each user fills this in via the web UI."""
+    return {
+        "name": "",
+        "email": "",
+        "years": 0,
+        "titles": [],
+        "skills": [],
+        "summary": "",
+        "highlights": [],
+        "raw_text": "",
+    }
+
+
 def load_profile() -> dict:
     if not PROFILE_PATH.exists():
-        raise SystemExit(
-            "❌ resume_profile.json not found. "
-            "Run `python parse_resume.py` first, or run via run_all.py."
-        )
-    return json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+        return empty_profile()
+    try:
+        data = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return empty_profile()
+    return {**empty_profile(), **data}
 
 
 PROFILE = load_profile()
@@ -65,7 +80,7 @@ STRONG_SKILLS = [
 
 MEDIUM_SKILLS = [
     "sql", "mysql", "postgresql", "sqlite", "docker",
-    "ci/cd", "git", "github", "api", "rest", "mql5",
+    "ci/cd", "git", "github", "api", "rest",
     "excel", "etl", "dashboard",
 ]
 
@@ -140,7 +155,7 @@ MIN_SALARY_USD = 300
 
 MY_YEARS = PROFILE["years"]
 
-REPORT_TO = os.getenv("REPORT_TO", "abelshikanda3@gmail.com")
+REPORT_TO = os.getenv("REPORT_TO", "")
 
 # ────────────────────────────────────────────────────────────
 # LLM — BI recommendations

@@ -12,7 +12,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Acceler Global Logistics
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -50,7 +50,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — AutoXpress Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -88,7 +88,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Autobarn Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -126,7 +126,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — BFGoodrich Africa
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -164,7 +164,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Bps Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -202,7 +202,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — CP Solar
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -243,7 +243,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Carrefour Online Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -281,7 +281,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Clintec Medical Imaging Services
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -319,7 +319,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Criss Cross Ltd
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -357,7 +357,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Deans Dental Clinic
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -395,7 +395,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Dental Care Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -433,7 +433,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Fargo Courier
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -471,7 +471,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Garnet Pharmacy
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -509,7 +509,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Goodlife Pharmacy Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -550,7 +550,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Greenspoon
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -588,7 +588,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Hippos Auto Spa
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -626,7 +626,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Ishano Distributors
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -664,7 +664,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Jaff's Optical House
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -702,7 +702,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Jesse Kay Hospital
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -740,7 +740,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — KC Global Procurement
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -778,7 +778,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — KK Opticians
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -816,7 +816,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Kentex Cargo
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -854,7 +854,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Kingsway Tyres
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -892,7 +892,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Luton Hospital
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -930,7 +930,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Meditest Diagnostic
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -968,7 +968,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Medjet Hospital Supplies
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1006,7 +1006,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Medpages
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1044,7 +1044,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Michelin Africa
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1082,7 +1082,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — MidKen Supplies
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1120,7 +1120,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Mitchell Cotts
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1158,7 +1158,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Nairobi Water Company
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1199,7 +1199,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Naivas Online
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1237,7 +1237,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — National Oil Corporation of Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1275,7 +1275,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Omidrop Africa
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1313,7 +1313,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — OneStop Wholesalers
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1351,7 +1351,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Optica Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1389,7 +1389,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Peak Solar Solutions
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1427,7 +1427,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Pickup Mtaani
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1465,7 +1465,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Pinterest · pietercronje923
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1503,7 +1503,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Plexus Energy Limited
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1541,7 +1541,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Postal Corporation of Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1579,7 +1579,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — PowWater
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1617,7 +1617,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Precise Diagnostic Imaging
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1655,7 +1655,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Precision Automotive Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1702,7 +1702,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Quickmart
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1740,7 +1740,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — RCL Africa
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1778,7 +1778,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Rayhaan Healthcare
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1816,7 +1816,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Rubis Energy Kenya
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1854,7 +1854,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Runda Water
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1892,7 +1892,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — SEKO Logistics
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1930,7 +1930,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — SGA Security
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -1968,7 +1968,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Sheffield Cargo Logistics Limited
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2006,7 +2006,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Solargen
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2044,7 +2044,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Tech Convenience Store
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2082,7 +2082,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — The Karen Hospital
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2120,7 +2120,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — The Nairobi Hospital
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2158,7 +2158,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — TotalEnergies Marketing Kenya PLC
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2196,7 +2196,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Transchem Pharmaceuticals
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2234,7 +2234,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — Upper Hill Medical Centre
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2272,7 +2272,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — ViaMichelin
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2310,7 +2310,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — ZoomInfo
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot
@@ -2348,7 +2348,7 @@ Generated: 2026-10-05 13:56:38
 
    ── BI Improvement Recommendation ──
    BI Improvement Memo — myLPG.eu
-   Prepared by: ABEL SHIKANDA (abelshikanda3@gmail.com)
+   Prepared by: [Your Name] (you@example.com)
    ────────────────────────────────────────────────────────────
    
    1. Snapshot

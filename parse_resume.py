@@ -63,7 +63,7 @@ def extract_text(path: str) -> str:
         from docx import Document
         return "\n".join(para.text for para in Document(p).paragraphs)
 
-    return p.read_text(encoding="utf-8", errors="ignore")
+    return p.read_text(encoding="utf-8-sig", errors="ignore")
 
 
 def extract_skills(text: str) -> list[str]:
@@ -91,7 +91,7 @@ def extract_email(text: str) -> str:
 
 def extract_name(text: str) -> str:
     for line in text.splitlines():
-        line = line.strip()
+        line = line.strip().lstrip("\ufeff").strip()
         if (
             2 <= len(line) <= 50
             and not any(c.isdigit() for c in line)
@@ -162,8 +162,18 @@ def refresh_profile(
     output_path: str = DEFAULT_OUTPUT,
     force: bool = False,
 ) -> dict:
+    out = Path(output_path)
+    # Resume files are optional now: the web UI is the primary way a user
+    # builds their profile. Never overwrite a user-created profile with nothing.
+    if not Path(resume_path).exists():
+        if out.exists():
+            return json.loads(out.read_text(encoding="utf-8"))
+        return {
+            "name": "", "email": "", "years": 0, "titles": [], "skills": [],
+            "summary": "", "highlights": [], "raw_text": "",
+        }
     if not force and not needs_reparse(resume_path, output_path):
-        return json.loads(Path(output_path).read_text(encoding="utf-8"))
+        return json.loads(out.read_text(encoding="utf-8"))
     profile = build_profile(resume_path)
     save_profile(profile, output_path)
     return profile

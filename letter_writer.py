@@ -13,7 +13,7 @@ PROFILE_PATH = Path("resume_profile.json")
 
 
 def _load_profile() -> dict:
-    return json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    return config.load_profile()
 
 
 def write_letter(job: Job) -> str:

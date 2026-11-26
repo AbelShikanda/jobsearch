@@ -15,15 +15,33 @@ recommendations per organization, and persists results to SQLite.
 - SQLite (storage)
 
 ## Quick start
+
+No personal resume or profile is shipped with this project. Each user builds their
+own through the web UI.
+
 ```bash
 python -m venv venv
 .\venv\Scripts\Activate.ps1   # Windows
 pip install -r requirements.txt
 
 cp .env.example .env
-# edit .env and add your SERPER_API_KEY / BRIGHTDATA_API_KEY
-python main.py
+# edit .env and add your SERPER_API_KEY / BRIGHTDATA_API_KEY (optional)
+
+.\venv\Scripts\python.exe web_app.py
+# open http://127.0.0.1:8000 and complete "Setup profile" first
 ```
+
+The setup form asks for your name, email, years of experience, target titles,
+skills, summary, achievements, country/region, accepted locations and the search
+terms the scraper sends out. It writes `resume_profile.json` locally (gitignored)
+and applies your targeting settings to every run.
+
+You can also **upload your resume in the web UI** (Setup profile → *Already have a
+resume?*). A PDF, DOCX or TXT file is parsed and the fields are filled in for you to
+review and edit. Alternatively, drop your own `resume.pdf` / `resume.docx` in the
+project root and run `python parse_resume.py`. A resume is optional, and an
+existing user-built profile is never overwritten by a missing resume.
+See `WEB_README.md` for the full UI reference.
 
 ## Pipeline stages
 1. **Fetch** — BrightData Maps + Serper API collectors; Kenyan job boards via Playwright

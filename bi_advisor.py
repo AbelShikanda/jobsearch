@@ -391,7 +391,7 @@ PLAYBOOK = {
 
 # ── Profile loader ──────────────────────────────────────────
 def _load_profile() -> dict:
-    return json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+    return config.load_profile()
 
 
 # ── Extract category and snippets from jobs ────────────────
