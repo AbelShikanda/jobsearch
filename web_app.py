@@ -23,6 +23,7 @@ import os
 import sqlite3
 import tempfile
 import threading
+import time
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -784,17 +785,24 @@ def main() -> None:
     url = f"http://{args.host}:{args.port}"
     print(f"\n  JobSearch UI  ->  {url}")
     print("  Press Ctrl+C to stop.\n")
+    def _open_browser() -> None:
+        time.sleep(1.2)  # let the server bind before the browser connects
+        webbrowser.open(url)
+
     if args.open:
-        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        threading.Thread(target=_open_browser, daemon=True).start()
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
+    pid_file = PROFILE_DIR / "server.pid"
+    pid_file.write_text(str(os.getpid()), encoding="utf-8")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n  Stopped.")
     finally:
         server.server_close()
+        pid_file.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

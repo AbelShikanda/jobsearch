@@ -55,6 +55,9 @@ Stop with `Ctrl+C`.
 
 | File | Purpose |
 |---|---|
+| `install.py` | Cross-platform installer with desktop-shortcut prompt |
+| `install.bat` / `install.command` / `install.sh` | Double-click installers for Windows / macOS / Linux |
+| `stop_server.py` | Stops the background server started by the shortcut |
 | `web_app.py` | Local HTTP server + JSON API + pipeline runner |
 | `web/index.html` | Single-page UI shell |
 | `web/styles.css` | Styling |
