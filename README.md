@@ -33,14 +33,16 @@ cp .env.example .env
 
 The setup form asks for your name, email, years of experience, target titles,
 skills, summary, achievements, country/region, accepted locations and the search
-terms the scraper sends out. It writes `resume_profile.json` locally (gitignored)
+terms the scraper sends out. It writes `profile/resume_profile.json` locally (gitignored)
 and applies your targeting settings to every run.
 
 You can also **upload your resume in the web UI** (Setup profile → *Already have a
 resume?*). A PDF, DOCX or TXT file is parsed and the fields are filled in for you to
-review and edit. Alternatively, drop your own `resume.pdf` / `resume.docx` in the
-project root and run `python parse_resume.py`. A resume is optional, and an
-existing user-built profile is never overwritten by a missing resume.
+review and edit. Alternatively, drop your own `resume.pdf` / `resume.docx` /
+`resume.txt` into the `profile/` directory and run `python parse_resume.py`.
+Everything you add inside `profile/` is gitignored — the directory itself is
+tracked only through `profile/.gitkeep`. A resume is optional, and an existing
+user-built profile is never overwritten by a missing resume.
 See `WEB_README.md` for the full UI reference.
 
 ## Pipeline stages

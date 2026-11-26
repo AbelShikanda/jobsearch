@@ -23,7 +23,7 @@ Stop with `Ctrl+C`.
 - **Setup profile** — shown automatically on first run. Asks for your name, email,
   years of experience, target titles, skills, summary, achievements, country/region,
   accepted locations and the search terms sent to job sources. Saves locally to
-  `resume_profile.json` plus targeting overrides. No personal details are shipped
+  `profile/resume_profile.json` plus targeting overrides. No personal details are shipped
   with the project; you can edit these answers any time. You can also upload a
   PDF/DOCX/TXT resume in that screen — it is parsed and prefills the same form.
 - **Theme** — dark by default; use the **☀ Light / ☾ Dark** button in the top bar to
@@ -37,7 +37,7 @@ Stop with `Ctrl+C`.
 - **Reports** — browse and copy generated `reports/*.txt` files.
 - **Profile** — the resume profile and targeting config used for scoring.
 - **Flags & settings** — every flag from `config.py` (booleans, numbers, lists,
-  secrets) with its current value. Save as defaults to `web_overrides.json`, or
+  secrets) with its current value. Save as defaults to `profile/web_overrides.json`, or
   reset to the `config.py` defaults. Secrets are never written here (they stay in `.env`).
 - **Run pipeline** — a complete run form:
 
@@ -59,7 +59,9 @@ Stop with `Ctrl+C`.
 | `web/index.html` | Single-page UI shell |
 | `web/styles.css` | Styling |
 | `web/app.js` | All UI logic and API calls |
-| `web_overrides.json` | Saved flag overrides (created only when you click Save) |
+| `profile/.gitkeep` | Keeps the private profile directory in git (contents are ignored) |
+| `profile/resume_profile.json` | User-built profile (created by Setup / upload) |
+| `profile/web_overrides.json` | Saved flag overrides (created only when you click Save) |
 
 ## API endpoints
 
@@ -70,6 +72,8 @@ Stop with `Ctrl+C`.
 
 ## Your data
 
-`resume_profile.json`, `web_overrides.json`, `jobs.db` and `resume.pdf/docx` are all
-gitignored. The scraped job data and reports stay on your machine. Generated reports
-use whatever name/email you entered in Setup profile.
+Everything user-owned lives in `profile/`: `resume_profile.json`,
+`web_overrides.json`, and any uploaded `resume.pdf/docx/txt`. That directory is
+tracked only via `profile/.gitkeep`; all other contents are gitignored and will
+never be committed. `jobs.db` and `reports/` also stay local. Generated reports use
+whatever name/email you entered in Setup profile.

@@ -8,7 +8,7 @@ load_dotenv()
 # ────────────────────────────────────────────────────────────
 # RESUME PROFILE
 # ────────────────────────────────────────────────────────────
-PROFILE_PATH = Path("resume_profile.json")
+PROFILE_PATH = Path("profile") / "resume_profile.json"
 
 
 def empty_profile() -> dict:

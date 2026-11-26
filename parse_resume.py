@@ -6,8 +6,14 @@ import json
 import re
 from pathlib import Path
 
-DEFAULT_RESUME = "resume.pdf"
-DEFAULT_OUTPUT = "resume_profile.json"
+PROFILE_DIR = Path("profile")
+DEFAULT_RESUME = str(PROFILE_DIR / "resume.pdf")
+DEFAULT_OUTPUT = str(PROFILE_DIR / "resume_profile.json")
+RESUME_CANDIDATES = [
+    PROFILE_DIR / "resume.pdf",
+    PROFILE_DIR / "resume.docx",
+    PROFILE_DIR / "resume.txt",
+]
 
 KNOWN_SKILLS = [
     # Languages
@@ -138,17 +144,27 @@ def build_profile(resume_path: str) -> dict:
 
 
 def save_profile(profile: dict, output_path: str = DEFAULT_OUTPUT) -> None:
-    Path(output_path).write_text(
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
         json.dumps(profile, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
+
+
+def find_resume() -> Path | None:
+    """Return the first resume placed in the private profile directory."""
+    for candidate in RESUME_CANDIDATES:
+        if candidate.exists():
+            return candidate
+    return None
 
 
 def needs_reparse(
     resume_path: str = DEFAULT_RESUME,
     output_path: str = DEFAULT_OUTPUT,
 ) -> bool:
-    r = Path(resume_path)
+    r = find_resume() or Path(resume_path)
     o = Path(output_path)
     if not o.exists():
         return True
@@ -163,9 +179,10 @@ def refresh_profile(
     force: bool = False,
 ) -> dict:
     out = Path(output_path)
+    resume = find_resume() or Path(resume_path)
     # Resume files are optional now: the web UI is the primary way a user
     # builds their profile. Never overwrite a user-created profile with nothing.
-    if not Path(resume_path).exists():
+    if not resume.exists():
         if out.exists():
             return json.loads(out.read_text(encoding="utf-8"))
         return {
@@ -174,7 +191,7 @@ def refresh_profile(
         }
     if not force and not needs_reparse(resume_path, output_path):
         return json.loads(out.read_text(encoding="utf-8"))
-    profile = build_profile(resume_path)
+    profile = build_profile(str(resume))
     save_profile(profile, output_path)
     return profile
 

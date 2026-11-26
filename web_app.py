@@ -36,8 +36,10 @@ BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 REPORTS_DIR = BASE_DIR / "reports"
 DB_PATH = Path(config.DB_PATH)
-OVERRIDES_FILE = BASE_DIR / "web_overrides.json"
-PROFILE_FILE = BASE_DIR / "resume_profile.json"
+PROFILE_DIR = BASE_DIR / "profile"
+OVERRIDES_FILE = PROFILE_DIR / "web_overrides.json"
+PROFILE_FILE = PROFILE_DIR / "resume_profile.json"
+PROFILE_DIR.mkdir(exist_ok=True)  # tracked via profile/.gitkeep; contents ignored
 
 # Every configurable flag in config.py, grouped for the UI.
 FLAGS_SCHEMA = [
@@ -558,6 +560,12 @@ def parse_uploaded_resume(filename: str, content_b64: str) -> dict:
         parsed = build_profile(tmp.name)
     finally:
         Path(tmp.name).unlink(missing_ok=True)
+
+    # Keep the user's resume privately in profile/ (gitignored) so it can be
+    # re-parsed later; remove any older format to avoid ambiguity.
+    for old in PROFILE_DIR.glob("resume.*"):
+        old.unlink()
+    (PROFILE_DIR / f"resume{ext}").write_bytes(raw)
 
     profile = {
         "name": str(parsed.get("name", "")).strip(),

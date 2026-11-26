@@ -7,11 +7,15 @@ venv/
 env/
 jobs.db
 *.db
-web_overrides.json
-resume_profile.json
+# User-owned files live here. The directory is tracked via profile/.gitkeep,
+# but everything a user adds inside it stays local.
+profile/*
+!profile/.gitkeep
 resume.pdf
 resume.docx
 resume.txt
+resume_profile.json
+web_overrides.json
 .reports/
 *.egg-info/
 dist/
