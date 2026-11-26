@@ -1,0 +1,793 @@
+"""
+web_app.py — Local web UI for the jobsearch pipeline.
+
+Runs on the Python standard library only (no Flask, no npm, no build step).
+
+    python web_app.py
+    # open http://127.0.0.1:8000
+
+Optional flags:
+    python web_app.py --port 8080 --open
+
+The UI reads/writes the same jobs.db as the scraper and can trigger a
+pipeline run in a background thread, streaming its log to the browser.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import base64
+import contextlib
+import json
+import os
+import sqlite3
+import tempfile
+import threading
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+import config
+import storage
+
+BASE_DIR = Path(__file__).resolve().parent
+WEB_DIR = BASE_DIR / "web"
+REPORTS_DIR = BASE_DIR / "reports"
+DB_PATH = Path(config.DB_PATH)
+OVERRIDES_FILE = BASE_DIR / "web_overrides.json"
+PROFILE_FILE = BASE_DIR / "resume_profile.json"
+
+# Every configurable flag in config.py, grouped for the UI.
+FLAGS_SCHEMA = [
+    {"group": "Collection sources", "items": [
+        {"key": "SERPER_ENABLED", "label": "Serper search", "type": "bool",
+         "help": "Fetch local job results from the Serper API."},
+        {"key": "SERPER_MAX_TERMS", "label": "Serper search terms", "type": "int",
+         "help": "How many search terms Serper queries (max)."},
+        {"key": "SERPER_LOCATION", "label": "Serper location", "type": "text",
+         "help": "Location sent with each Serper query."},
+        {"key": "BRIGHTDATA_ENABLED", "label": "Bright Data Maps", "type": "bool",
+         "help": "Discover local organizations via Bright Data."},
+        {"key": "BRIGHTDATA_MAX_TERMS", "label": "Bright Data categories", "type": "int",
+         "help": "How many organization categories to search."},
+        {"key": "BRIGHTDATA_LOCATION", "label": "Bright Data location", "type": "text",
+         "help": "Map search location for organizations."},
+        {"key": "BRIGHTDATA_RADIUS_KM", "label": "Search radius (km)", "type": "int",
+         "help": "Radius around the map location."},
+        {"key": "ORG_CATEGORIES", "label": "Organization categories", "type": "list",
+         "help": "Business categories used for organization discovery (one per line)."},
+        {"key": "HEADLESS", "label": "Headless browser", "type": "bool",
+         "help": "Run the job-board browser without a visible window."},
+        {"key": "NAV_TIMEOUT_MS", "label": "Navigation timeout (ms)", "type": "int",
+         "help": "Page load timeout for the browser."},
+    ]},
+    {"group": "Targeting & search", "items": [
+        {"key": "LOCAL_COUNTRY", "label": "Country", "type": "text",
+         "help": "Country all results must belong to."},
+        {"key": "LOCAL_REGION", "label": "Region / city", "type": "text",
+         "help": "Primary city shown in reports and queries."},
+        {"key": "SEARCH_TERMS", "label": "Job search terms", "type": "list",
+         "help": "Terms sent to the search APIs (one per line). This is the message you send out."},
+        {"key": "LOCAL_TARGETS", "label": "Accepted locations", "type": "list",
+         "help": "Location keywords that pass the local filter (one per line)."},
+        {"key": "REMOTE_BLACKLIST", "label": "Remote blacklist", "type": "list",
+         "help": "Location keywords that force a reject (one per line)."},
+        {"key": "MIN_SALARY_USD", "label": "Minimum salary (USD/mo)", "type": "int",
+         "help": "Salary below this gets no salary points."},
+    ]},
+    {"group": "Scoring weights", "items": [
+        {"key": "QUALIFY_THRESHOLD", "label": "Qualify threshold", "type": "int",
+         "help": "Minimum score for a job to make the final report."},
+        {"key": "STRONG_SKILL_WEIGHT", "label": "Strong skill weight", "type": "int", "help": "Points per strong-skill match."},
+        {"key": "MEDIUM_SKILL_WEIGHT", "label": "Medium skill weight", "type": "int", "help": "Points per medium-skill match."},
+        {"key": "TITLE_MATCH_WEIGHT", "label": "Title match weight", "type": "int", "help": "Points when the title matches a target role."},
+        {"key": "LOCATION_WEIGHT", "label": "Location fit weight", "type": "int", "help": "Points for an accepted Kenyan location."},
+        {"key": "SALARY_WEIGHT", "label": "Salary weight", "type": "int", "help": "Points when salary meets the minimum."},
+        {"key": "FRESH_WEIGHT", "label": "Very fresh weight", "type": "int", "help": "Points for listings posted within 2 days."},
+        {"key": "RECENT_WEIGHT", "label": "Recent weight", "type": "int", "help": "Points for undated or week-old listings."},
+        {"key": "EMAIL_WEIGHT", "label": "Direct email weight", "type": "int", "help": "Points when a direct email is present."},
+        {"key": "TOP_N_LETTERS", "label": "Top N outputs", "type": "int", "help": "Legacy cap for top outputs."},
+    ]},
+    {"group": "Filter lists", "items": [
+        {"key": "STRONG_SKILLS", "label": "Strong skills", "type": "list", "help": "Skills worth high points (one per line)."},
+        {"key": "MEDIUM_SKILLS", "label": "Medium skills", "type": "list", "help": "Skills worth bonus points (one per line)."},
+        {"key": "TITLE_BLACKLIST", "label": "Title blacklist", "type": "list", "help": "Titles that are always rejected (one per line)."},
+        {"key": "COMPANY_BLACKLIST", "label": "Company blacklist", "type": "list", "help": "Companies that are always rejected."},
+        {"key": "URL_BLACKLIST", "label": "URL blacklist", "type": "list", "help": "URL fragments that are always rejected."},
+        {"key": "HARD_REJECT", "label": "Hard-reject phrases", "type": "list", "help": "Phrases in a listing that force a reject."},
+        {"key": "NICE_TO_HAVE", "label": "Nice-to-have phrases", "type": "list", "help": "Phrases that add a small bonus."},
+        {"key": "SERPER_URL_BLACKLIST", "label": "Serper URL blacklist", "type": "list", "help": "URL fragments Serper should ignore."},
+        {"key": "SERPER_URL_WHITELIST", "label": "Serper URL whitelist", "type": "list", "help": "URL fragments Serper should keep."},
+        {"key": "SERPER_TITLE_BLACKLIST", "label": "Serper title blacklist", "type": "list", "help": "Search-result titles Serper should ignore."},
+    ]},
+    {"group": "AI & reporting", "items": [
+        {"key": "USE_LLM_BI", "label": "LLM BI memos", "type": "bool",
+         "help": "Use Claude for BI memos when an API key is set."},
+        {"key": "USE_LLM_LETTERS", "label": "LLM cover letters", "type": "bool",
+         "help": "Use Claude for cover letters (legacy feature)."},
+        {"key": "LLM_MODEL", "label": "LLM model", "type": "text", "help": "Model used for letters."},
+        {"key": "BI_MODEL", "label": "BI model", "type": "text", "help": "Model used for BI memos."},
+        {"key": "REPORT_TO", "label": "Report recipient", "type": "text", "help": "Address used by the legacy email report."},
+        {"key": "ANTHROPIC_API_KEY", "label": "Anthropic API key", "type": "secret", "env": "ANTHROPIC_API_KEY",
+         "help": "Set in .env — enables LLM memos."},
+        {"key": "BRIGHTDATA_API_KEY", "label": "Bright Data API key", "type": "secret", "env": "BRIGHTDATA_API_KEY",
+         "help": "Set in .env — required for organization discovery."},
+        {"key": "BRIGHTDATA_DATASET_ID", "label": "Bright Data dataset", "type": "secret", "env": "BRIGHTDATA_DATASET_ID",
+         "help": "Set in .env — Bright Data dataset ID."},
+    ]},
+]
+
+STATIC_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+}
+
+# ---------------------------------------------------------------------------
+# Flag / override helpers
+# ---------------------------------------------------------------------------
+_EDITABLE_KEYS = {
+    f["key"] for group in FLAGS_SCHEMA for f in group["items"]
+    if f["type"] != "secret"
+}
+# Pristine snapshot so the UI always knows the real config.py defaults,
+# even after overrides have patched the live config module.
+_BASE_DEFAULTS = {k: getattr(config, k, None) for k in _EDITABLE_KEYS}
+
+
+def load_overrides() -> dict:
+    if not OVERRIDES_FILE.exists():
+        return {}
+    try:
+        data = json.loads(OVERRIDES_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (ValueError, OSError):
+        return {}
+
+
+def save_overrides(data: dict) -> None:
+    OVERRIDES_FILE.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+
+def get_flags() -> dict:
+    overrides = load_overrides()
+    groups = []
+    for group in FLAGS_SCHEMA:
+        items = []
+        for f in group["items"]:
+            item = dict(f)
+            if f["type"] == "secret":
+                item["value"] = "SET" if os.getenv(f["env"]) else ""
+                item["configured"] = bool(os.getenv(f["env"]))
+                items.append(item)
+                continue
+            default = _BASE_DEFAULTS.get(f["key"])
+            value = overrides.get(f["key"], default)
+            if f["type"] == "list" and isinstance(value, list):
+                value = "\n".join(str(x) for x in value)
+            item.update({
+                "value": value,
+                "default": default,
+                "overridden": f["key"] in overrides,
+            })
+            items.append(item)
+        groups.append({"group": group["group"], "items": items})
+    return {"groups": groups, "overrides": overrides}
+
+
+def apply_overrides(overrides: dict) -> None:
+    """Patch the live config module with UI-supplied flag values."""
+    for key, value in (overrides or {}).items():
+        if key not in _EDITABLE_KEYS:
+            continue
+        default = _BASE_DEFAULTS.get(key)
+        if isinstance(default, bool):
+            setattr(config, key, str(value).lower() not in ("false", "0", "no", ""))
+        elif isinstance(default, int):
+            try:
+                setattr(config, key, int(value))
+            except (TypeError, ValueError):
+                pass
+        elif isinstance(default, list):
+            if isinstance(value, str):
+                value = [x.strip() for x in value.splitlines() if x.strip()]
+            if isinstance(value, list):
+                setattr(config, key, value)
+        elif isinstance(default, str):
+            setattr(config, key, str(value))
+
+
+# ---------------------------------------------------------------------------
+# Pipeline run state (single run at a time)
+# ---------------------------------------------------------------------------
+_run_lock = threading.Lock()
+_run_state: dict = {
+    "running": False,
+    "last_run": None,       # "success" | "failed" | None
+    "error": None,
+    "started": None,
+    "finished": None,
+    "logs": [],
+}
+
+
+class _LogWriter:
+    """Captures pipeline print() output into the in-memory run log."""
+
+    def write(self, text: str) -> None:
+        for line in str(text).splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            _run_state["logs"].append(line)
+            if len(_run_state["logs"]) > 400:
+                _run_state["logs"].pop(0)
+
+    def flush(self) -> None:
+        pass
+
+
+def _run_pipeline(force_resume: bool, dry_run: bool, overrides: dict,
+                  use_job_boards: bool | None) -> None:
+    _run_state.update(
+        running=True,
+        last_run=None,
+        error=None,
+        started=datetime.now().isoformat(timespec="seconds"),
+        finished=None,
+        logs=["> Starting pipeline..."],
+    )
+    original_reload = None
+    try:
+        import main as pipeline  # imported lazily so the UI starts fast
+        import refresh
+
+        apply_overrides(overrides)
+        # Only instantiate collectors the run form enabled. Some collectors
+        # call sys.exit() on missing API keys, so never invoke a disabled one.
+        effective = {**load_overrides(), **overrides}
+        active = []
+        for collector in pipeline.API_COLLECTORS:
+            name = collector.__name__
+            flag = None
+            if "BrightData" in name:
+                flag = "BRIGHTDATA_ENABLED"
+            elif "Serper" in name:
+                flag = "SERPER_ENABLED"
+            if flag is None or effective.get(flag, _BASE_DEFAULTS.get(flag, True)):
+                active.append(collector)
+        pipeline.API_COLLECTORS = active
+        if use_job_boards is not None:
+            if use_job_boards:
+                from sites import SITES
+                pipeline.KENYAN_SITES = [
+                    s for s in SITES
+                    if any(k in s["url"].lower() for k in pipeline.KENYAN_SITE_KEYWORDS)
+                ]
+            else:
+                pipeline.KENYAN_SITES = []
+
+        # main.run() reloads config; re-apply UI overrides immediately after.
+        original_reload = refresh.reload_config
+
+        def _reload_with_overrides():
+            cfg = original_reload()
+            apply_overrides(overrides)
+            return cfg
+
+        refresh.reload_config = _reload_with_overrides
+
+        with contextlib.redirect_stdout(_LogWriter()):
+            asyncio.run(pipeline.run(force_resume=force_resume, dry_run=dry_run))
+        _run_state["logs"].append("> Pipeline finished successfully.")
+        _run_state["last_run"] = "success"
+    except BaseException as exc:  # collectors may call sys.exit() on missing keys
+        _run_state["logs"].append(f"> ERROR: {exc}")
+        _run_state["error"] = str(exc)
+        _run_state["last_run"] = "failed"
+    finally:
+        if original_reload is not None:
+            import refresh
+            refresh.reload_config = original_reload
+        apply_overrides({**_BASE_DEFAULTS, **load_overrides()})
+        _run_state["finished"] = datetime.now().isoformat(timespec="seconds")
+        _run_state["running"] = False
+
+
+# ---------------------------------------------------------------------------
+# Data helpers
+# ---------------------------------------------------------------------------
+def _connect() -> sqlite3.Connection:
+    con = sqlite3.connect(str(DB_PATH))
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def _job_dict(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    d["reasons"] = [x.strip() for x in (d.get("reasons") or "").split(";") if x.strip()]
+    d["bi_recommendation"] = d.get("bi_recommendation") or ""
+    d["apply_link"] = d.get("apply_url") or d.get("url") or ""
+    return d
+
+
+def get_stats() -> dict:
+    con = _connect()
+    try:
+        total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+        actions = {
+            (r[0] or "new"): r[1]
+            for r in con.execute(
+                "SELECT COALESCE(user_action, 'new'), COUNT(*) FROM jobs GROUP BY 1"
+            )
+        }
+        avg_score = con.execute(
+            "SELECT ROUND(AVG(score), 1) FROM jobs WHERE score >= 0"
+        ).fetchone()[0] or 0
+        orgs = con.execute(
+            "SELECT COUNT(DISTINCT company) FROM jobs "
+            "WHERE company IS NOT NULL AND TRIM(company) != ''"
+        ).fetchone()[0]
+        sources = [
+            {"name": (r[0] or "unknown"), "count": r[1]}
+            for r in con.execute(
+                "SELECT source, COUNT(*) AS c FROM jobs GROUP BY source ORDER BY c DESC"
+            )
+        ]
+        top_orgs = [
+            {"company": r[0], "count": r[1], "avg_score": r[2] or 0}
+            for r in con.execute(
+                "SELECT company, COUNT(*) AS c, ROUND(AVG(score), 1) AS a "
+                "FROM jobs WHERE company IS NOT NULL AND TRIM(company) != '' "
+                "GROUP BY company ORDER BY c DESC, a DESC LIMIT 8"
+            )
+        ]
+        buckets = [
+            {"label": label, "count": con.execute(sql, (lo, hi)).fetchone()[0]}
+            for label, lo, hi in [
+                ("75+", 75, 999),
+                ("60-74", 60, 74),
+                ("45-59", 45, 59),
+                ("30-44", 30, 44),
+                ("0-29", 0, 29),
+            ]
+            for sql in ["SELECT COUNT(*) FROM jobs WHERE score BETWEEN ? AND ?"]
+        ]
+        latest = con.execute("SELECT MAX(fetched_at) FROM jobs").fetchone()[0]
+        return {
+            "total": total,
+            "actions": {
+                "new": actions.get("new", 0),
+                "applied": actions.get("applied", 0),
+                "ignored": actions.get("ignored", 0),
+                "rejected": actions.get("rejected", 0),
+            },
+            "avg_score": avg_score,
+            "organizations": orgs,
+            "sources": sources,
+            "top_orgs": top_orgs,
+            "score_buckets": buckets,
+            "latest_fetch": latest,
+            "reports": len(list_reports()),
+        }
+    finally:
+        con.close()
+
+
+def get_jobs(params: dict) -> dict:
+    clauses: list[str] = []
+    values: list = []
+
+    search = (params.get("search") or [""])[0].strip()
+    source = (params.get("source") or [""])[0].strip()
+    status = (params.get("status") or ["all"])[0].strip()
+    min_score = (params.get("min_score") or ["0"])[0]
+    sort = (params.get("sort") or ["score_desc"])[0]
+
+    if search:
+        like = f"%{search}%"
+        clauses.append(
+            "(title LIKE ? OR company LIKE ? OR location LIKE ? "
+            "OR description LIKE ? OR reasons LIKE ?)"
+        )
+        values += [like] * 5
+    if source:
+        clauses.append("source = ?")
+        values.append(source)
+    if status == "new":
+        clauses.append("user_action IS NULL")
+    elif status in ("applied", "ignored", "rejected"):
+        clauses.append("user_action = ?")
+        values.append(status)
+    try:
+        min_score = int(min_score)
+    except ValueError:
+        min_score = 0
+    if min_score > 0:
+        clauses.append("score >= ?")
+        values.append(min_score)
+
+    where = " WHERE " + " AND ".join(clauses) if clauses else ""
+    order = {
+        "score_desc": "score DESC, fetched_at DESC",
+        "score_asc": "score ASC, fetched_at DESC",
+        "recent": "fetched_at DESC",
+        "title": "title COLLATE NOCASE ASC",
+        "company": "company COLLATE NOCASE ASC",
+    }.get(sort, "score DESC, fetched_at DESC")
+
+    con = _connect()
+    try:
+        total = con.execute(
+            "SELECT COUNT(*) FROM jobs" + where, values
+        ).fetchone()[0]
+        rows = con.execute(
+            "SELECT * FROM jobs" + where + " ORDER BY " + order + " LIMIT 1000",
+            values,
+        ).fetchall()
+        return {"total": total, "jobs": [_job_dict(r) for r in rows]}
+    finally:
+        con.close()
+
+
+def get_organizations() -> list[dict]:
+    con = _connect()
+    try:
+        rows = con.execute(
+            "SELECT company, location, MAX(score) AS best, "
+            "ROUND(AVG(score), 1) AS avg_score, COUNT(*) AS roles "
+            "FROM jobs WHERE company IS NOT NULL AND TRIM(company) != '' "
+            "GROUP BY company ORDER BY roles DESC, avg_score DESC"
+        ).fetchall()
+        result = []
+        for r in rows:
+            jobs = con.execute(
+                "SELECT title, score, apply_url, url, bi_recommendation "
+                "FROM jobs WHERE company = ? ORDER BY score DESC",
+                (r["company"],),
+            ).fetchall()
+            memo = next((j["bi_recommendation"] for j in jobs if j["bi_recommendation"]), "")
+            result.append({
+                "company": r["company"],
+                "location": r["location"] or "",
+                "best": r["best"] or 0,
+                "avg_score": r["avg_score"] or 0,
+                "roles": r["roles"],
+                "memo": memo,
+                "titles": [j["title"] for j in jobs],
+            })
+        return result
+    finally:
+        con.close()
+
+
+def list_reports() -> list[dict]:
+    if not REPORTS_DIR.exists():
+        return []
+    items = []
+    for p in REPORTS_DIR.glob("*.txt"):
+        st = p.stat()
+        items.append({
+            "name": p.name,
+            "size": st.st_size,
+            "modified": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
+        })
+    return sorted(items, key=lambda x: x["modified"], reverse=True)
+
+
+def read_report(name: str) -> str:
+    target = (REPORTS_DIR / unquote(name)).resolve()
+    if target.parent != REPORTS_DIR.resolve() or target.suffix != ".txt" or not target.exists():
+        raise ValueError("Report not found")
+    return target.read_text(encoding="utf-8", errors="replace")
+
+
+def _as_lines(value) -> list[str]:
+    if isinstance(value, list):
+        return [str(x).strip() for x in value if str(x).strip()]
+    if isinstance(value, str):
+        return [x.strip() for x in value.replace(",", "\n").splitlines() if x.strip()]
+    return []
+
+
+def save_profile(payload: dict) -> dict:
+    """Persist a user-built profile and its targeting settings."""
+    profile = {
+        "name": str(payload.get("name", "")).strip(),
+        "email": str(payload.get("email", "")).strip(),
+        "years": int(payload.get("years", 0) or 0),
+        "titles": _as_lines(payload.get("titles")),
+        "skills": _as_lines(payload.get("skills")),
+        "summary": str(payload.get("summary", "")).strip(),
+        "highlights": _as_lines(payload.get("highlights")),
+        "raw_text": "",
+    }
+    PROFILE_FILE.write_text(
+        json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    config.PROFILE = profile
+
+    target = payload.get("target") or {}
+    overrides = load_overrides()
+    # Form-friendly names -> config flag names
+    alias = {
+        "country": "LOCAL_COUNTRY",
+        "region": "LOCAL_REGION",
+        "min_salary": "MIN_SALARY_USD",
+        "threshold": "QUALIFY_THRESHOLD",
+    }
+    for source, key in alias.items():
+        if source in target and str(target[source]).strip() != "":
+            overrides[key] = target[source]
+    for key in ("LOCAL_COUNTRY", "LOCAL_REGION", "MIN_SALARY_USD", "QUALIFY_THRESHOLD"):
+        if key in target and str(target[key]).strip() != "":
+            overrides[key] = target[key]
+    if "locations" in target:
+        overrides["LOCAL_TARGETS"] = _as_lines(target["locations"])
+    if "search_terms" in target:
+        overrides["SEARCH_TERMS"] = _as_lines(target["search_terms"])
+    save_overrides(overrides)
+    apply_overrides(overrides)
+    return profile
+
+
+def parse_uploaded_resume(filename: str, content_b64: str) -> dict:
+    """Parse an uploaded resume into a user profile (no raw text retained)."""
+    ext = Path(filename or "").suffix.lower()
+    if ext not in {".pdf", ".docx", ".txt"}:
+        raise ValueError("Please upload a PDF, DOCX or TXT file")
+    try:
+        raw = base64.b64decode(content_b64, validate=True)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("Invalid file content") from exc
+    if not raw:
+        raise ValueError("The file is empty")
+    if len(raw) > 8 * 1024 * 1024:
+        raise ValueError("File too large — maximum size is 8 MB")
+
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
+    try:
+        tmp.write(raw)
+        tmp.close()
+        from parse_resume import build_profile
+        parsed = build_profile(tmp.name)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+    profile = {
+        "name": str(parsed.get("name", "")).strip(),
+        "email": str(parsed.get("email", "")).strip(),
+        "years": int(parsed.get("years", 0) or 0),
+        "titles": _as_lines(parsed.get("titles")),
+        "skills": _as_lines(parsed.get("skills")),
+        "summary": str(parsed.get("summary", "")).strip(),
+        "highlights": _as_lines(parsed.get("highlights")),
+        "raw_text": "",  # never keep the full resume text on disk
+    }
+    PROFILE_FILE.write_text(
+        json.dumps(profile, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    config.PROFILE = profile
+    return profile
+
+
+def get_profile() -> dict:
+    p = config.PROFILE
+    return {
+        "setup_complete": bool(str(p.get("name", "")).strip() and p.get("skills")),
+        "suggestions": {
+            "skills": list(config.STRONG_SKILLS) + list(config.MEDIUM_SKILLS),
+        },
+        "profile": {
+            "name": p.get("name", ""),
+            "email": p.get("email", ""),
+            "years": p.get("years", 0),
+            "titles": p.get("titles", []),
+            "skills": p.get("skills", []),
+            "summary": p.get("summary", ""),
+            "highlights": p.get("highlights", []),
+        },
+        "target": {
+            "country": config.LOCAL_COUNTRY,
+            "region": config.LOCAL_REGION,
+            "threshold": config.QUALIFY_THRESHOLD,
+            "top_n": config.TOP_N_LETTERS,
+            "search_terms": config.SEARCH_TERMS,
+        },
+        "meta": {
+            "db_path": config.DB_PATH,
+            "llm_bi": config.USE_LLM_BI,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# HTTP handler
+# ---------------------------------------------------------------------------
+class Handler(BaseHTTPRequestHandler):
+    server_version = "JobSearchUI/1.0"
+
+    def log_message(self, *_args):  # keep the terminal clean
+        pass
+
+    def _send_json(self, payload, status: int = 200) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_static(self, filename: str, content_type: str) -> None:
+        path = WEB_DIR / filename
+        if not path.exists():
+            self.send_error(404, "File not found")
+            return
+        body = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body_json(self) -> dict:
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if not length:
+            return {}
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return {}
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
+
+        if path in STATIC_FILES:
+            name, ctype = STATIC_FILES[path]
+            self._send_static(name, ctype)
+            return
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+
+        try:
+            if path == "/api/stats":
+                self._send_json(get_stats())
+            elif path == "/api/jobs":
+                self._send_json(get_jobs(query))
+            elif path == "/api/organizations":
+                self._send_json(get_organizations())
+            elif path == "/api/reports":
+                self._send_json(list_reports())
+            elif path == "/api/report":
+                name = (query.get("name") or [""])[0]
+                self._send_json({"name": name, "content": read_report(name)})
+            elif path == "/api/profile":
+                self._send_json(get_profile())
+            elif path == "/api/flags":
+                self._send_json(get_flags())
+            elif path == "/api/run/status":
+                with _run_lock:
+                    snapshot = dict(_run_state)
+                    snapshot["logs"] = list(_run_state["logs"])
+                self._send_json(snapshot)
+            else:
+                self._send_json({"error": "Not found"}, 404)
+        except Exception as exc:  # noqa: BLE001
+            self._send_json({"error": str(exc)}, 500)
+
+    def do_POST(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path
+        body = self._body_json()
+
+        try:
+            if path == "/api/profile":
+                profile = save_profile(body)
+                self._send_json({"ok": True, "profile": profile})
+
+            elif path == "/api/resume/upload":
+                profile = parse_uploaded_resume(
+                    str(body.get("filename", "")), str(body.get("content", ""))
+                )
+                self._send_json({"ok": True, "profile": profile})
+
+            elif path == "/api/action":
+                fingerprint = (body.get("fingerprint") or "").strip()
+                action = (body.get("action") or "").strip()
+                if not fingerprint or action not in ("applied", "ignored", "rejected", "none"):
+                    self._send_json({"error": "Invalid fingerprint or action"}, 400)
+                    return
+                storage.init_db()
+                storage.set_user_action(fingerprint, None if action == "none" else action)
+                self._send_json({"ok": True, "fingerprint": fingerprint, "action": action})
+
+            elif path == "/api/flags":
+                overrides = body.get("overrides") or {}
+                if not isinstance(overrides, dict):
+                    self._send_json({"error": "overrides must be an object"}, 400)
+                    return
+                current = load_overrides()
+                current.update(overrides)
+                save_overrides(current)
+                apply_overrides(current)
+                self._send_json({"ok": True, "overrides": current})
+
+            elif path == "/api/reset-flags":
+                if OVERRIDES_FILE.exists():
+                    OVERRIDES_FILE.unlink()
+                apply_overrides(_BASE_DEFAULTS)
+                self._send_json({"ok": True})
+
+            elif path == "/api/run":
+                overrides = body.get("overrides") or {}
+                if not isinstance(overrides, dict):
+                    self._send_json({"error": "overrides must be an object"}, 400)
+                    return
+                if body.get("save_defaults"):
+                    current = load_overrides()
+                    current.update(overrides)
+                    save_overrides(current)
+
+                effective = {**load_overrides(), **overrides}
+                with _run_lock:
+                    if _run_state["running"]:
+                        self._send_json({"error": "A run is already in progress"}, 409)
+                        return
+                    t = threading.Thread(
+                        target=_run_pipeline,
+                        kwargs={
+                            "force_resume": bool(body.get("force_resume", False)),
+                            "dry_run": bool(body.get("dry_run", False)),
+                            "overrides": effective,
+                            "use_job_boards": body.get("use_job_boards"),
+                        },
+                        daemon=True,
+                    )
+                    t.start()
+                self._send_json({"ok": True, "message": "Pipeline started"})
+
+            else:
+                self._send_json({"error": "Not found"}, 404)
+        except Exception as exc:  # noqa: BLE001
+            self._send_json({"error": str(exc)}, 500)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Local web UI for jobsearch")
+    parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument("--open", action="store_true", help="Open a browser tab on start")
+    args = parser.parse_args()
+
+    os.chdir(BASE_DIR)  # keep relative config paths (jobs.db, reports/) working
+    apply_overrides(load_overrides())  # restore saved flag defaults on startup
+    storage.init_db()
+
+    url = f"http://{args.host}:{args.port}"
+    print(f"\n  JobSearch UI  ->  {url}")
+    print("  Press Ctrl+C to stop.\n")
+    if args.open:
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server.daemon_threads = True
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Stopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

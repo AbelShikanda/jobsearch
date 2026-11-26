@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobSearch — Local Dashboard</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('js-theme') || 'dark';</script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ── Sidebar ───────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">JS</div>
+        <div>
+          <div class="brand-title">JobSearch</div>
+          <div class="brand-sub">local dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item setup-item" data-view="setup"><span class="ni">✎</span> Setup profile <span class="nav-count" id="nav-setup-badge">!</span></button>
+        <button class="nav-item active" data-view="dashboard"><span class="ni">▦</span> Dashboard</button>
+        <button class="nav-item" data-view="jobs"><span class="ni">▤</span> Jobs <span class="nav-count" id="nav-jobs-count">0</span></button>
+        <button class="nav-item" data-view="orgs"><span class="ni">▣</span> Organizations</button>
+        <button class="nav-item" data-view="reports"><span class="ni">▧</span> Reports <span class="nav-count" id="nav-reports-count">0</span></button>
+        <button class="nav-item" data-view="profile"><span class="ni">◉</span> Profile</button>
+        <button class="nav-item" data-view="flags"><span class="ni">⚑</span> Flags & settings</button>
+        <button class="nav-item" data-view="run"><span class="ni">⚙</span> Run pipeline</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="foot-label">Target</div>
+        <div class="foot-value" id="foot-target">Nairobi, Kenya</div>
+        <div class="foot-dot"><span class="live-dot"></span> Local server online</div>
+      </div>
+    </aside>
+
+    <!-- ── Main ──────────────────────────────────────────────── -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle">Your local job pipeline at a glance</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost icon-btn" id="btn-theme" title="Switch theme" aria-label="Switch theme">☀ Light</button>
+          <button class="btn btn-ghost" id="btn-refresh">↻ Refresh</button>
+          <button class="btn btn-primary" id="btn-run-top">▶ Run scraper</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Dashboard -->
+        <section class="view active" id="view-dashboard">
+          <div class="card setup-banner" id="setup-banner">
+            <div>
+              <h2>Build your profile to find the right jobs</h2>
+              <p class="muted">Tell the app who you are, your skills and the roles/locations you want. No personal details are shipped with the project.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-setup-banner">Set up profile →</button>
+          </div>
+          <div class="stat-grid" id="stat-grid"></div>
+
+          <div class="panel-grid">
+            <div class="card">
+              <div class="card-head"><h2>Sources</h2><span class="muted">where jobs come from</span></div>
+              <div id="chart-sources" class="bars"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Score distribution</h2><span class="muted">match strength</span></div>
+              <div id="chart-scores" class="bars"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Top organizations</h2>
+              <button class="link-btn" data-view="orgs">View all →</button>
+            </div>
+            <div id="top-orgs" class="org-mini-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Latest jobs</h2>
+              <button class="link-btn" data-view="jobs">Browse jobs →</button>
+            </div>
+            <div id="latest-jobs" class="mini-job-list"></div>
+          </div>
+        </section>
+
+        <!-- Jobs -->
+        <section class="view" id="view-jobs">
+          <div class="card filters">
+            <div class="filter-row">
+              <div class="field grow">
+                <label>Search</label>
+                <input id="f-search" type="search" placeholder="Title, company, skill, location…">
+              </div>
+              <div class="field">
+                <label>Source</label>
+                <select id="f-source"><option value="">All sources</option></select>
+              </div>
+              <div class="field">
+                <label>Status</label>
+                <select id="f-status">
+                  <option value="all">All</option>
+                  <option value="new" selected>New (unmarked)</option>
+                  <option value="applied">Applied</option>
+                  <option value="ignored">Ignored</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Min score</label>
+                <select id="f-score">
+                  <option value="0">Any</option>
+                  <option value="45">45+</option>
+                  <option value="60">60+</option>
+                  <option value="75">75+</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Sort by</label>
+                <select id="f-sort">
+                  <option value="score_desc">Score: high → low</option>
+                  <option value="score_asc">Score: low → high</option>
+                  <option value="recent">Recently fetched</option>
+                  <option value="title">Title A–Z</option>
+                  <option value="company">Company A–Z</option>
+                </select>
+              </div>
+            </div>
+            <div class="filter-foot">
+              <span id="jobs-count" class="muted">—</span>
+              <button class="link-btn" id="btn-clear-filters">Clear filters</button>
+            </div>
+          </div>
+          <div id="job-list" class="job-list"></div>
+        </section>
+
+        <!-- Organizations -->
+        <section class="view" id="view-orgs">
+          <div class="card"><div class="filter-row">
+            <div class="field grow"><label>Find an organization</label>
+              <input id="o-search" type="search" placeholder="Filter by name or location…">
+            </div>
+          </div></div>
+          <div id="org-list" class="org-list"></div>
+        </section>
+
+        <!-- Reports -->
+        <section class="view" id="view-reports">
+          <div class="report-layout">
+            <div class="card report-list-card">
+              <div class="card-head"><h2>Generated reports</h2><span class="muted" id="report-count"></span></div>
+              <div id="report-list" class="report-list"></div>
+            </div>
+            <div class="card report-view-card">
+              <div class="card-head"><h2 id="report-title">Report preview</h2>
+                <button class="link-btn" id="btn-copy-report">Copy</button>
+              </div>
+              <pre id="report-content" class="report-content">Select a report on the left to view it.</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Setup -->
+        <section class="view" id="view-setup">
+          <div class="card setup-intro">
+            <div class="setup-step">1</div>
+            <div>
+              <h2>Your profile, your jobs</h2>
+              <p class="muted">These answers become the scoring profile and the search queries sent out to the job sources. Nothing here is predefined — fill in what fits you.</p>
+            </div>
+          </div>
+
+          <div class="card upload-card">
+            <div class="card-head"><h2>Already have a resume?</h2><span class="muted">optional shortcut — fills the form below</span></div>
+            <div class="upload-row">
+              <input type="file" id="s-file" accept=".pdf,.docx,.txt">
+              <button class="btn btn-primary" type="button" id="s-upload">Upload &amp; parse</button>
+            </div>
+            <p class="muted" id="s-upload-status">PDF, DOCX or TXT up to 8 MB. Review and edit everything after parsing — nothing is sent anywhere.</p>
+          </div>
+
+          <form id="setup-form">
+            <fieldset><legend>About you</legend>
+              <div class="form-grid">
+                <div class="form-field"><label for="s-name">Full name <span>shown on memos and letters</span></label><input id="s-name" type="text" placeholder="Your name"></div>
+                <div class="form-field"><label for="s-email">Email address</label><input id="s-email" type="email" placeholder="you@example.com"></div>
+                <div class="form-field"><label for="s-years">Years of experience</label><input id="s-years" type="number" min="0" value="0"></div>
+              </div>
+              <div class="form-field"><label for="s-titles">Target job titles <span>one per line</span></label><textarea id="s-titles" rows="3" placeholder="full-stack developer&#10;software developer"></textarea></div>
+              <div class="form-field"><label for="s-skills">Your skills <span>comma or one per line</span></label><textarea id="s-skills" rows="4" placeholder="python, django, react, sql"></textarea></div>
+              <div class="form-field"><label>Suggested skills <span>click to add</span></label><div class="tag-row" id="s-suggestions"></div></div>
+              <div class="form-field"><label for="s-summary">Professional summary</label><textarea id="s-summary" rows="4" placeholder="A short paragraph about your background and strengths"></textarea></div>
+              <div class="form-field"><label for="s-highlights">Achievements / highlights <span>one per line</span></label><textarea id="s-highlights" rows="3" placeholder="Reduced deployment time by 40%"></textarea></div>
+            </fieldset>
+
+            <fieldset><legend>The jobs you want</legend>
+              <div class="form-grid">
+                <div class="form-field"><label for="s-country">Country</label><input id="s-country" type="text" value="Kenya"></div>
+                <div class="form-field"><label for="s-region">City / region</label><input id="s-region" type="text" value="Nairobi"></div>
+                <div class="form-field"><label for="s-minsalary">Minimum salary (USD/mo)</label><input id="s-minsalary" type="number" min="0" value="300"></div>
+                <div class="form-field"><label for="s-threshold">Minimum match score</label><input id="s-threshold" type="number" min="0" value="45"></div>
+              </div>
+              <div class="form-field"><label for="s-locations">Accepted locations <span>one per line</span></label><textarea id="s-locations" rows="3"></textarea></div>
+              <div class="form-field"><label for="s-terms">Search terms to send out <span>one per line — these become the queries</span></label><textarea id="s-terms" rows="4" placeholder="full stack developer&#10;python developer&#10;data analyst"></textarea></div>
+            </fieldset>
+
+            <button class="btn btn-primary btn-block" type="submit" id="s-save">Save my profile</button>
+            <div class="note">Saved locally to <code>resume_profile.json</code> and your targeting settings. Nothing is sent anywhere except the job sources you enable in <strong>Run pipeline</strong>.</div>
+          </form>
+        </section>
+
+        <!-- Profile -->
+        <section class="view" id="view-profile">
+          <div class="profile-grid">
+            <div class="card profile-hero">
+              <div class="avatar" id="p-avatar">—</div>
+              <div>
+                <h2 id="p-name">—</h2>
+                <div class="muted" id="p-meta">—</div>
+                <div class="tag-row" id="p-titles"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Targeting</h2></div>
+              <div id="p-target" class="kv"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Skills</h2><span class="muted" id="p-skill-count"></span></div>
+              <div class="tag-row" id="p-skills"></div>
+            </div>
+            <div class="card card-wide">
+              <div class="card-head"><h2>Summary</h2></div>
+              <p id="p-summary" class="prose"></p>
+              <div class="card-head" style="margin-top:18px"><h2>Highlights</h2></div>
+              <ul id="p-highlights" class="prose"></ul>
+            </div>
+            <div class="card card-wide">
+              <div class="card-head"><h2>Search terms</h2></div>
+              <div class="tag-row" id="p-terms"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Flags & settings -->
+        <section class="view" id="view-flags">
+          <div class="card">
+            <div class="card-head">
+              <h2>All configuration flags</h2>
+              <div class="head-actions">
+                <span class="muted" id="flags-summary"></span>
+                <button class="btn btn-ghost btn-sm" id="btn-reset-flags">Reset to defaults</button>
+                <button class="btn btn-primary btn-sm" id="btn-save-flags">Save as defaults</button>
+              </div>
+            </div>
+            <p class="prose muted">Every flag from <code>config.py</code>. Values saved here are applied to every future run. Secrets stay in <code>.env</code>.</p>
+          </div>
+          <div id="flags-groups" class="flags-groups"></div>
+        </section>
+
+        <!-- Run -->
+        <section class="view" id="view-run">
+          <div class="run-layout run-layout-wide">
+            <form class="card run-form" id="run-form">
+              <div class="card-head"><h2>Run configuration</h2><span class="muted">the message sent out to each source</span></div>
+
+              <fieldset><legend>Search message</legend>
+                <div class="form-field"><label for="r-terms">Job search terms <span>one per line</span></label>
+                  <textarea id="r-terms" rows="4"></textarea></div>
+                <div class="form-grid">
+                  <div class="form-field"><label for="r-region">Region / city</label><input id="r-region" type="text"></div>
+                  <div class="form-field"><label for="r-country">Country</label><input id="r-country" type="text"></div>
+                </div>
+                <div class="form-field"><label for="r-locations">Accepted locations <span>one per line</span></label>
+                  <textarea id="r-locations" rows="3"></textarea></div>
+              </fieldset>
+
+              <fieldset><legend>Sources</legend>
+                <div class="check-grid">
+                  <label class="check"><input type="checkbox" id="r-serper"> Serper search</label>
+                  <label class="check"><input type="checkbox" id="r-brightdata"> Bright Data Maps</label>
+                  <label class="check"><input type="checkbox" id="r-boards"> Kenyan job boards</label>
+                </div>
+                <div class="form-grid">
+                  <div class="form-field"><label for="r-serper-max">Serper terms (max)</label><input id="r-serper-max" type="number"></div>
+                  <div class="form-field"><label for="r-bd-max">Bright Data categories (max)</label><input id="r-bd-max" type="number"></div>
+                  <div class="form-field"><label for="r-serper-loc">Serper location</label><input id="r-serper-loc" type="text"></div>
+                  <div class="form-field"><label for="r-bd-loc">Bright Data location</label><input id="r-bd-loc" type="text"></div>
+                  <div class="form-field"><label for="r-radius">Map radius (km)</label><input id="r-radius" type="number"></div>
+                </div>
+                <div class="form-field"><label for="r-categories">Organization categories <span>one per line</span></label>
+                  <textarea id="r-categories" rows="4"></textarea></div>
+              </fieldset>
+
+              <fieldset><legend>Qualification</legend>
+                <div class="form-grid">
+                  <div class="form-field"><label for="r-threshold">Qualify threshold</label><input id="r-threshold" type="number"></div>
+                  <div class="form-field"><label for="r-minsalary">Min salary (USD/mo)</label><input id="r-minsalary" type="number"></div>
+                </div>
+                <details class="advanced"><summary>Scoring weights &amp; filters</summary>
+                  <div class="form-grid" id="r-weights"></div>
+                  <div class="form-field"><label for="r-titles-blacklist">Title blacklist <span>one per line</span></label><textarea id="r-titles-blacklist" rows="3"></textarea></div>
+                  <div class="form-field"><label for="r-hard-reject">Hard-reject phrases <span>one per line</span></label><textarea id="r-hard-reject" rows="3"></textarea></div>
+                </details>
+              </fieldset>
+
+              <fieldset><legend>AI &amp; output</legend>
+                <div class="check-grid">
+                  <label class="check"><input type="checkbox" id="r-llm-bi"> LLM BI memos</label>
+                  <label class="check"><input type="checkbox" id="r-llm-letters"> LLM cover letters</label>
+                </div>
+                <div class="form-grid">
+                  <div class="form-field"><label for="r-bi-model">BI model</label><input id="r-bi-model" type="text"></div>
+                  <div class="form-field"><label for="r-llm-model">Letter model</label><input id="r-llm-model" type="text"></div>
+                </div>
+              </fieldset>
+
+              <fieldset><legend>Run options</legend>
+                <label class="check"><input type="checkbox" id="r-force"> Re-parse resume profile first</label>
+                <label class="check"><input type="checkbox" id="r-dry"> Dry run (don't save or report)</label>
+                <label class="check"><input type="checkbox" id="r-save"> Save these settings as defaults</label>
+              </fieldset>
+
+              <button class="btn btn-primary btn-block" type="submit" id="btn-run">▶ Start pipeline</button>
+              <div id="run-status" class="run-status"></div>
+              <div class="note">Runs take a few minutes because the scraper visits job boards with a headless browser. API keys live in <code>.env</code>.</div>
+            </form>
+
+            <div class="card console-card">
+              <div class="card-head"><h2>Live console</h2><span id="run-dot" class="console-state">idle</span></div>
+              <pre id="run-log" class="console">No run yet. Start the pipeline to see output here.</pre>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
