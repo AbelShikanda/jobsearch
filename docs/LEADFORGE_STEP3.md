@@ -1,6 +1,7 @@
 # LeadForge Step 3 - Discovery and CSV import
 
-**Status:** implemented and verified locally. Step 4 has not been started.
+**Status:** implemented and verified locally. Step 4 continues in
+[`LEADFORGE_STEP4.md`](LEADFORGE_STEP4.md).
 
 Step 3 turns the workspace setup into accounts. A campaign can discover
 businesses through OpenAI first and the configured provider fallbacks next. A

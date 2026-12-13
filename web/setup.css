@@ -2,7 +2,7 @@
 
 .lf-setup-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -261,6 +261,55 @@
 
 .lf-setup-empty p {
   max-width: 65ch;
+}
+
+.lf-score-item {
+  align-items: center;
+}
+
+.lf-score-number {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  min-width: 78px;
+  justify-content: flex-end;
+  color: var(--accent);
+}
+
+.lf-score-number strong {
+  font-size: 24px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-score-number span {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.lf-score-reasons {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0 0;
+  padding: 0 0 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.lf-score-reasons li::marker {
+  color: var(--accent);
+}
+
+.lf-setup-more {
+  margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+  .lf-setup-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {

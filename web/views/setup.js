@@ -133,6 +133,7 @@ function badge(text, tone = "") {
 
 function stats(state) {
   const activeProducts = state.products.filter((item) => item.active).length;
+  const qualified = state.accounts.filter((item) => item.stage === "qualified").length;
   return `
     <div class="lf-setup-stats">
       <div class="lf-setup-stat">
@@ -146,6 +147,10 @@ function stats(state) {
       <div class="lf-setup-stat">
         <span class="lf-setup-stat-icon">${icon("send", 18)}</span>
         <div><strong>${formatNumber(state.campaigns.length)}</strong><span>Campaigns</span></div>
+      </div>
+      <div class="lf-setup-stat">
+        <span class="lf-setup-stat-icon">${icon("database", 18)}</span>
+        <div><strong>${formatNumber(state.accountTotal)}</strong><span>${formatNumber(qualified)} qualified leads</span></div>
       </div>
     </div>`;
 }
@@ -410,6 +415,69 @@ function campaignsSection(state) {
     </section>`;
 }
 
+function scoreTone(score) {
+  if (score >= 70) return "success";
+  if (score >= 45) return "accent";
+  if (score > 0) return "warning";
+  return "";
+}
+
+function accountItem(account) {
+  const reasons = (account.reasons || []).slice(0, 2);
+  return `
+    <article class="lf-setup-item lf-score-item">
+      <div class="lf-setup-item-main">
+        <div class="lf-setup-item-title">
+          ${icon("database", 15)}
+          <span>${esc(account.name)}</span>
+          ${badge(`Score ${formatNumber(account.lead_score)}`, scoreTone(account.lead_score))}
+          ${account.stage === "qualified" ? badge("Qualified", "success") : badge(titleCase(account.stage))}
+        </div>
+        <div class="lf-setup-item-meta">
+          ${account.domain ? `<span>${esc(account.domain)}</span>` : ""}
+          ${account.category ? `<span>${esc(account.category)}</span>` : ""}
+          ${account.location ? `<span>${esc(account.location)}</span>` : ""}
+          <span>${formatNumber(account.job_count || 0)} job evidence</span>
+          <span>${formatNumber(account.signal_count || 0)} signals</span>
+        </div>
+        ${reasons.length ? `<ul class="lf-score-reasons">${reasons.map((reason) => (
+          `<li>${esc(reason)}</li>`
+        )).join("")}</ul>` : `<div class="lf-hint">Not scored yet. Run scoring to see fit and intent reasons.</div>`}
+      </div>
+      <div class="lf-score-number" aria-label="Lead score ${esc(account.lead_score)}">
+        <strong>${formatNumber(account.lead_score)}</strong>
+        <span>/ 100</span>
+      </div>
+    </article>`;
+}
+
+function scoringSection(state) {
+  const qualified = state.accounts.filter((item) => item.stage === "qualified").length;
+  const list = state.accounts.length
+    ? `<div class="lf-setup-list">${state.accounts.slice(0, 20).map(accountItem).join("")}</div>`
+    : emptyState("No accounts yet", "Run discovery or import a CSV, then score the workspace to see fit and intent reasons.");
+  return `
+    <section class="lf-card" id="scoring-section">
+      <div class="lf-card-head">
+        <div>
+          <div class="lf-card-title">${icon("spark", 16)} Leads and scoring</div>
+          <div class="lf-card-desc">Fit and intent are deterministic; the score uses 60% fit and 40% intent by default.</div>
+        </div>
+        <div class="lf-actions">
+          ${state.accounts.length ? badge(`${formatNumber(qualified)} / ${formatNumber(state.accountTotal)} qualified`, "success") : ""}
+          <button type="button" class="lf-btn lf-btn--sm" data-action="score-all"
+            ${state.accounts.length ? "" : "disabled"}>
+            ${icon("refresh", 14)} Rescore workspace
+          </button>
+        </div>
+      </div>
+      <div class="lf-card-body">
+        ${list}
+        ${state.accountTotal > state.accounts.length ? `<div class="lf-hint lf-setup-more">Showing ${formatNumber(state.accounts.length)} of ${formatNumber(state.accountTotal)} accounts. The full lead workspace arrives in Step 6.</div>` : ""}
+      </div>
+    </section>`;
+}
+
 function importSection(state) {
   const campaignOptions = [
     ["", "No campaign — save to the workspace only"],
@@ -458,6 +526,7 @@ function markup(state) {
       ${icpsSection(state)}
       ${campaignsSection(state)}
       ${importSection(state)}
+      ${scoringSection(state)}
     </div>`;
 }
 
@@ -480,10 +549,11 @@ function errorMarkup(error) {
 }
 
 async function fetchState() {
-  const [products, icps, campaigns, workspaces] = await Promise.all([
+  const [products, icps, campaigns, accounts, workspaces] = await Promise.all([
     api("/api/products"),
     api("/api/icps"),
     api("/api/campaigns"),
+    api("/api/accounts?limit=50"),
     api("/api/workspaces").catch(() => null),
   ]);
   const workspace = workspaces?.workspaces?.find(
@@ -493,6 +563,8 @@ async function fetchState() {
     products: products.products || [],
     icps: icps.icps || [],
     campaigns: campaigns.campaigns || [],
+    accounts: accounts.accounts || [],
+    accountTotal: Number(accounts.total || 0),
     workspace,
     editing: null,
   };
@@ -662,6 +734,25 @@ function bind(root, state) {
     }
     if (action === "discover") {
       await discoverCampaign(root, state, button);
+      return;
+    }
+    if (action === "score-all") {
+      setBusy(button, true, "Scoring.");
+      try {
+        const result = await api("/api/accounts/score", {
+          method: "POST",
+          body: {},
+          timeout: 60000,
+        });
+        await refresh(root, state);
+        toast(
+          `${formatNumber(result.scored || 0)} scored; ${formatNumber(result.qualified || 0)} qualified.`,
+          "success",
+        );
+      } catch (error) {
+        setBusy(button, false);
+        toast(error.message || "Scoring failed.", "danger");
+      }
       return;
     }
     if (action.startsWith("archive-") || action.startsWith("delete-")) {

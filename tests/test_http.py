@@ -131,6 +131,27 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200, text)
         self.assertTrue(json.loads(text)["product"]["active"] is False)
 
+    def test_accounts_list_and_score_endpoint(self):
+        status, _, text = self.request(
+            "/api/import/csv",
+            method="POST",
+            body={"csv": "name,website,category,location\nScore Co,score.co.ke,logistics,Nairobi\n"},
+        )
+        self.assertEqual(status, 200, text)
+
+        status, _, text = self.request(
+            "/api/accounts/score", method="POST", body={}
+        )
+        self.assertEqual(status, 200, text)
+        scored = json.loads(text)
+        self.assertGreaterEqual(scored["scored"], 1)
+
+        status, _, text = self.request("/api/accounts?limit=10")
+        self.assertEqual(status, 200)
+        payload = json.loads(text)
+        self.assertGreaterEqual(payload["total"], 1)
+        self.assertIn("lead_score", payload["accounts"][0])
+
     def test_csv_import_and_discovery_routes(self):
         status, _, text = self.request(
             "/api/import/csv",
