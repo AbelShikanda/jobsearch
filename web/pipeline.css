@@ -1,0 +1,147 @@
+/* Pipeline board. */
+
+.lf-pipeline-wrap {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.lf-pipeline-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 280px);
+  gap: 12px;
+  align-items: start;
+}
+
+.lf-pipeline-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+  max-height: calc(100vh - 250px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.lf-pipeline-column.is-over {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.lf-pipeline-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-pipeline-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 220px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.lf-pipeline-card {
+  display: block;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--bg-elevated);
+  text-decoration: none;
+  cursor: grab;
+}
+
+.lf-pipeline-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.lf-pipeline-card.is-dragging {
+  opacity: 0.45;
+}
+
+.lf-pipeline-card.is-moving {
+  opacity: 0.6;
+}
+
+.lf-pipeline-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lf-pipeline-card-top strong {
+  color: var(--text-strong);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.lf-pipeline-card-score {
+  flex: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.lf-pipeline-card-meta,
+.lf-pipeline-card-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.lf-pipeline-card-counts {
+  margin-top: 7px;
+  color: var(--muted-2);
+}
+
+.lf-pipeline-card-counts svg {
+  vertical-align: -2px;
+}
+
+.lf-pipeline-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted-2);
+  font-size: 11px;
+  text-align: center;
+}
+
+.lf-pipeline-hint {
+  margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .lf-pipeline-board {
+    grid-auto-columns: 78vw;
+  }
+
+  .lf-pipeline-column {
+    max-height: none;
+  }
+
+  .lf-pipeline-drop {
+    max-height: 360px;
+  }
+}

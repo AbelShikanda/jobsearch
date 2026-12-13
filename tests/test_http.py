@@ -65,6 +65,9 @@ class HttpTests(unittest.TestCase):
             ("/accounts", "leads-root"),
             ("/leadforge.js", "renderLeads"),
             ("/leads.css", ".lf-lead-item"),
+            ("/pipeline", "pipeline-root"),
+            ("/pipeline.js", "renderPipeline"),
+            ("/pipeline.css", ".lf-pipeline-board"),
             ("/legacy", "JobSearch"),
             ("/index.html", "JobSearch"),
         ]:

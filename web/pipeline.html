@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LeadForge pipeline board">
+  <title>Pipeline · LeadForge</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/theme-boot.js"></script>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/components.css">
+  <link rel="stylesheet" href="/setup.css">
+  <link rel="stylesheet" href="/pipeline.css">
+</head>
+<body>
+  <div class="lf-app">
+    <aside class="lf-sidebar" aria-label="Primary navigation">
+      <a class="lf-brand" href="/" aria-label="LeadForge leads home">
+        <span class="lf-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19V9l8-5 8 5v10"/>
+            <path d="M8 19v-5l4-2.5 4 2.5v5"/>
+            <path d="M12 4v5"/>
+            <circle cx="12" cy="3" r="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span>
+          <span class="lf-brand-name">LeadForge</span>
+          <span class="lf-brand-tag">Find. Engage. Convert.</span>
+        </span>
+      </a>
+
+      <nav class="lf-nav">
+        <div class="lf-nav-label">Workspace</div>
+        <a class="lf-nav-item" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg>
+          Leads
+        </a>
+        <a class="lf-nav-item" href="/pipeline" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h5v14H4zM10 5h5v9h-5zM16 5h4v5h-4z"/></svg>
+          Pipeline
+        </a>
+        <a class="lf-nav-item" href="/setup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+          Workspace setup
+        </a>
+        <a class="lf-nav-item" href="/settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-2.1-2.1.1-.1A1.7 1.7 0 0 0 7 15a1.7 1.7 0 0 0-1.6-1H5v-3h.4A1.7 1.7 0 0 0 7 9.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V4h3v.6a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.1 2.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.4v3H21a1.7 1.7 0 0 0-1.6 1z"/></svg>
+          AI configuration
+        </a>
+        <a class="lf-nav-item is-muted" href="/legacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
+          Legacy dashboard
+        </a>
+      </nav>
+
+      <div class="lf-sidebar-foot">
+        <span class="lf-version">LeadForge v0.9.0 · Step 9</span>
+        <a class="lf-footer-link" href="/legacy">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/><path d="M3 12h2M19 12h2"/></svg>
+          Local-only server
+        </a>
+      </div>
+    </aside>
+
+    <div class="lf-main">
+      <header class="lf-topbar">
+        <div class="lf-topbar-left">
+          <div class="lf-topbar-context">
+            <span class="lf-dot is-on" aria-hidden="true"></span>
+            <span>Workspace</span>
+            <span class="lf-muted-2">/</span>
+            <strong id="lf-workspace-name">Default Workspace</strong>
+          </div>
+        </div>
+        <div class="lf-topbar-right">
+          <a class="lf-btn lf-btn--ghost lf-btn--sm" href="/legacy">Legacy dashboard</a>
+          <button type="button" class="lf-icon-btn" id="theme-toggle" aria-label="Switch theme" title="Switch theme"></button>
+        </div>
+      </header>
+
+      <main class="lf-content">
+        <div class="lf-page-head">
+          <div>
+            <div class="lf-eyebrow">Pipeline board</div>
+            <h1 class="lf-title">Move the conversation</h1>
+            <p class="lf-subtitle">
+              Drag a lead between stages, or open it to review the score, evidence,
+              contacts, and draft. Suppressed contacts still block outreach stages.
+            </p>
+          </div>
+          <div class="lf-page-actions">
+            <span class="lf-badge lf-badge--accent">Local-first</span>
+            <span class="lf-badge">Draft only</span>
+          </div>
+        </div>
+
+        <div id="pipeline-root">
+          <div class="lf-loading" aria-label="Loading pipeline" aria-busy="true">
+            <div class="lf-skeleton"></div>
+            <div class="lf-skeleton"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/pipeline.js"></script>
+</body>
+</html>

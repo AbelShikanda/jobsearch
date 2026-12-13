@@ -5,14 +5,15 @@ This repository is being transformed from a job-scraping pipeline into
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**Step 8 pipeline actions are implemented:** leads now have stage transitions,
-follow-up dates, manual notes, an activity timeline, and suppression-blocked
-outreach stages. Pitch drafts remain draft-only. The legacy job-search dashboard
-remains available at `/legacy`. Steps 1-7 remain in place. The live OpenAI ping
-remains blocked until you add your own key in Settings; no key is bundled with
-the project.
+**Step 9 pipeline board is implemented:** the new `/pipeline` view groups leads
+by stage and supports drag-to-stage updates. Stage transitions, follow-ups,
+notes, activity history, suppression gates, and draft-only pitches remain
+available in the leads workspace. The legacy job-search dashboard remains at
+`/legacy`. Steps 1-8 remain in place. The live OpenAI ping remains blocked until
+you add your own key in Settings; no key is bundled with the project.
 
 - Leads workspace: `http://127.0.0.1:8000/`
+- Pipeline board: `http://127.0.0.1:8000/pipeline`
 - Workspace setup, discovery, import, and scoring: `http://127.0.0.1:8000/setup`
 - AI/provider settings: `http://127.0.0.1:8000/settings`
 - Legacy dashboard: `http://127.0.0.1:8000/legacy`
@@ -24,6 +25,7 @@ the project.
 - Step 6 notes: [`docs/LEADFORGE_STEP6.md`](docs/LEADFORGE_STEP6.md)
 - Step 7 notes: [`docs/LEADFORGE_STEP7.md`](docs/LEADFORGE_STEP7.md)
 - Step 8 notes: [`docs/LEADFORGE_STEP8.md`](docs/LEADFORGE_STEP8.md)
+- Step 9 notes: [`docs/LEADFORGE_STEP9.md`](docs/LEADFORGE_STEP9.md)
 - Themes: Midnight (default), Ivory, Signal
 - No emails, SMS, WhatsApp, or LinkedIn messages are sent automatically.
 

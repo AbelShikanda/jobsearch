@@ -1,6 +1,7 @@
 # LeadForge Step 8 - Pipeline actions and activity history
 
-**Status:** implemented and verified locally. Step 9 has not been started.
+**Status:** implemented and verified locally. Step 9 continues in
+[`LEADFORGE_STEP9.md`](LEADFORGE_STEP9.md).
 
 Step 8 adds the human workflow around a scored lead: stage changes, follow-up
 dates, notes, an activity timeline, and a server-side suppression gate before a
