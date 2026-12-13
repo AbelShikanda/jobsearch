@@ -1,0 +1,151 @@
+/* LeadForge design tokens
+   Three complete themes. Midnight is the default and is also applied when
+   JavaScript is unavailable or localStorage is blocked. */
+
+:root,
+html[data-theme="midnight"] {
+  color-scheme: dark;
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --bg: #090d12;
+  --bg-elevated: #0d131b;
+  --surface: #111a24;
+  --surface-2: #16212e;
+  --surface-hover: #1a2838;
+  --border: #223246;
+  --border-strong: #32475f;
+  --text: #d9e3ef;
+  --text-strong: #f4f8fd;
+  --muted: #8da0b7;
+  --muted-2: #63778e;
+
+  --accent: #f5b942;
+  --accent-strong: #ffd16b;
+  --accent-soft: rgba(245, 185, 66, 0.14);
+  --accent-contrast: #1b1405;
+  --secondary: #39c5f3;
+  --secondary-soft: rgba(57, 197, 243, 0.13);
+  --success: #35d39a;
+  --success-soft: rgba(53, 211, 154, 0.13);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.13);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.13);
+  --info: #8b9cf9;
+  --info-soft: rgba(139, 156, 249, 0.13);
+
+  --radius-sm: 7px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --content-max: 1120px;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 30px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.42);
+  --focus-ring: 0 0 0 3px rgba(245, 185, 66, 0.34);
+  --overlay: rgba(4, 7, 11, 0.72);
+  --chart-grid: rgba(141, 160, 183, 0.15);
+  --selection: rgba(245, 185, 66, 0.28);
+}
+
+html[data-theme="ivory"] {
+  color-scheme: light;
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --bg: #f6f1e7;
+  --bg-elevated: #fdfaf4;
+  --surface: #fffdf8;
+  --surface-2: #f1e9dc;
+  --surface-hover: #f7efe2;
+  --border: #e4d8c6;
+  --border-strong: #cbb9a1;
+  --text: #393227;
+  --text-strong: #1c1812;
+  --muted: #736858;
+  --muted-2: #9a8d7a;
+
+  --accent: #b8420e;
+  --accent-strong: #8f2f08;
+  --accent-soft: rgba(184, 66, 14, 0.1);
+  --accent-contrast: #fffdf8;
+  --secondary: #0f766e;
+  --secondary-soft: rgba(15, 118, 110, 0.1);
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --warning: #a16207;
+  --warning-soft: rgba(161, 98, 7, 0.12);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.1);
+  --info: #4338ca;
+  --info-soft: rgba(67, 56, 202, 0.1);
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --content-max: 1120px;
+
+  --shadow: 0 1px 2px rgba(74, 54, 28, 0.08), 0 12px 28px rgba(74, 54, 28, 0.08);
+  --shadow-lg: 0 24px 64px rgba(74, 54, 28, 0.14);
+  --focus-ring: 0 0 0 3px rgba(184, 66, 14, 0.24);
+  --overlay: rgba(54, 42, 26, 0.38);
+  --chart-grid: rgba(115, 104, 88, 0.18);
+  --selection: rgba(184, 66, 14, 0.18);
+}
+
+html[data-theme="signal"] {
+  color-scheme: dark;
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --bg: #000000;
+  --bg-elevated: #060606;
+  --surface: #0a0a0a;
+  --surface-2: #111111;
+  --surface-hover: #181818;
+  --border: #262626;
+  --border-strong: #414141;
+  --text: #d4d4d4;
+  --text-strong: #fafafa;
+  --muted: #a3a3a3;
+  --muted-2: #737373;
+
+  --accent: #a3e635;
+  --accent-strong: #bef264;
+  --accent-soft: rgba(163, 230, 53, 0.12);
+  --accent-contrast: #071000;
+  --secondary: #22d3ee;
+  --secondary-soft: rgba(34, 211, 238, 0.12);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.12);
+  --warning: #facc15;
+  --warning-soft: rgba(250, 204, 21, 0.12);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  --info: #818cf8;
+  --info-soft: rgba(129, 140, 248, 0.12);
+
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --content-max: 1120px;
+
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --focus-ring: 0 0 0 2px #a3e635;
+  --overlay: rgba(0, 0, 0, 0.78);
+  --chart-grid: rgba(163, 163, 163, 0.16);
+  --selection: rgba(163, 230, 53, 0.25);
+}

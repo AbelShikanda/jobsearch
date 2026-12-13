@@ -1,0 +1,127 @@
+"""HTTP-level tests for the new static surface and API security headers."""
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+import config
+import database
+import web_app
+
+
+class HttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.db_path = Path(cls.tmp.name) / "http-test.db"
+        cls.db_patch = mock.patch.object(config, "DB_PATH", str(cls.db_path))
+        cls.db_patch.start()
+        cls.web_db_patch = mock.patch.object(web_app, "DB_PATH", cls.db_path)
+        cls.web_db_patch.start()
+        database.initialize(cls.db_path, Path(cls.tmp.name) / "backups")
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), web_app.Handler)
+        cls.server.daemon_threads = True
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=3)
+        cls.web_db_patch.stop()
+        cls.db_patch.stop()
+        cls.tmp.cleanup()
+
+    def request(self, path, method="GET", body=None, headers=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(
+            self.base + path,
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json", **(headers or {})},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5) as response:
+                return response.status, dict(response.headers), response.read().decode()
+        except urllib.error.HTTPError as exc:
+            try:
+                return exc.code, dict(exc.headers), exc.read().decode()
+            finally:
+                exc.close()
+
+    def test_settings_page_and_modules_served(self):
+        for path, marker in [
+            ("/settings", "LeadForge"),
+            ("/tokens.css", "--accent"),
+            ("/components.css", ".lf-card"),
+            ("/settings.js", "renderSettings"),
+            ("/lib/dom.js", "export function toast"),
+            ("/views/settings.js", "buildMarkup"),
+            ("/favicon.svg", "<svg"),
+        ]:
+            status, headers, text = self.request(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(marker, text, path)
+
+    def test_settings_api_does_not_leak_secrets(self):
+        status, _, text = self.request("/api/settings/global")
+        self.assertEqual(status, 200)
+        payload = json.loads(text)
+        self.assertIn("settings", payload)
+        self.assertIn("secrets", payload)
+        self.assertNotIn("openai_api_key", payload["settings"])
+        self.assertNotIn("sk-", text)
+
+    def test_workspace_api_and_legacy_stats(self):
+        status, _, text = self.request("/api/workspaces")
+        self.assertEqual(status, 200)
+        payload = json.loads(text)
+        self.assertEqual(len(payload["workspaces"]), 1)
+        self.assertEqual(payload["workspaces"][0]["slug"], "default")
+
+        status, _, text = self.request("/api/stats")
+        self.assertEqual(status, 200)
+        self.assertIn("total", json.loads(text))
+
+    def test_cross_origin_post_is_rejected(self):
+        status, _, text = self.request(
+            "/api/settings/global",
+            method="POST",
+            body={"settings": {}},
+            headers={"Origin": "http://evil.example"},
+        )
+        self.assertEqual(status, 403)
+        self.assertEqual(json.loads(text)["code"], "ORIGIN_REJECTED")
+
+    def test_allowed_origin_gets_exact_cors_origin(self):
+        origin = self.base
+        status, headers, _ = self.request(
+            "/api/settings/global",
+            method="OPTIONS",
+            headers={"Origin": origin},
+        )
+        self.assertEqual(status, 204)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertNotEqual(headers.get("Access-Control-Allow-Origin"), "*")
+
+    def test_unknown_api_route_is_404(self):
+        status, _, text = self.request("/api/nope")
+        self.assertEqual(status, 404)
+        self.assertIn("Not found", text)
+
+    def test_missing_static_file_is_404(self):
+        status, _, _ = self.request("/views/nope.js")
+        self.assertEqual(status, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

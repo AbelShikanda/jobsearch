@@ -23,4 +23,6 @@ build/
 .idea/
 .vscode/
 *.log
+backups/
+logs/
 .DS_Store

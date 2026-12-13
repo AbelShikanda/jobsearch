@@ -1,8 +1,23 @@
-# jobsearch
+# jobsearch → LeadForge
 
-Python job-scraping pipeline that aggregates Kenyan job listings from multiple sources,
-deduplicates them, scores/qualifies them against a resume profile, writes BI
-recommendations per organization, and persists results to SQLite.
+This repository is being transformed from a job-scraping pipeline into
+**LeadForge 2.0**, an AI-assisted customer acquisition and sales-intelligence
+platform. The business/account is now the primary lead; job listings are
+evidence of buying intent.
+
+**Step 1 foundation is implemented:** migration, OpenAI transport, provider
+fallbacks, settings storage, and the new `/settings` UI are in place. The live
+OpenAI ping remains blocked until you add your own key in Settings; no key is
+bundled with the project. The legacy job-search dashboard remains available at
+`/` while later stages are built.
+
+- New settings surface: `http://127.0.0.1:8000/settings`
+- Step 1 implementation notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
+- Themes: Midnight (default), Ivory, Signal
+- No emails, SMS, WhatsApp, or LinkedIn messages are sent automatically.
+
+The sections below describe the legacy job-search pipeline, which is still
+functional during the migration.
 
 ## Stack
 - Python 3.14
@@ -54,7 +69,14 @@ cp .env.example .env
 # Windows: .\venv\Scripts\python.exe web_app.py --open
 # macOS/Linux: ./venv/bin/python web_app.py --open
 # open http://127.0.0.1:8000 and complete "Setup profile" first
+# LeadForge AI settings: http://127.0.0.1:8000/settings
 ```
+
+The first LeadForge startup backs up `jobs.db` to `backups/`, applies the
+additive schema migration, and seeds a default workspace. Legacy jobs are kept
+and linked to deduplicated accounts where a company name is available. Add
+provider keys through `/settings`; they are written to `.env` and are never
+returned by the API.
 
 The setup form asks for your name, email, years of experience, target titles,
 skills, summary, achievements, country/region, accepted locations and the search

@@ -1,16 +1,18 @@
 """
-web_app.py — Local web UI for the jobsearch pipeline.
+web_app.py — LeadForge local server (Step 1).
 
 Runs on the Python standard library only (no Flask, no npm, no build step).
+The legacy job-search UI and API remain available at ``/`` while the new
+LeadForge settings surface lives at ``/settings``.
 
     python web_app.py
-    # open http://127.0.0.1:8000
+    # open http://127.0.0.1:8000/settings
 
 Optional flags:
     python web_app.py --port 8080 --open
 
-The UI reads/writes the same jobs.db as the scraper and can trigger a
-pipeline run in a background thread, streaming its log to the browser.
+The server binds to loopback only and reads/writes the same SQLite database
+as the legacy pipeline.
 """
 from __future__ import annotations
 
@@ -19,6 +21,8 @@ import asyncio
 import base64
 import contextlib
 import json
+import logging
+import mimetypes
 import os
 import sqlite3
 import tempfile
@@ -30,8 +34,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import api.settings as settings_api
+import api.workspaces as workspaces_api
 import config
+import database
+import settings_store
 import storage
+from api.common import RequestContext
+from api.router import Router
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
@@ -128,6 +138,29 @@ STATIC_FILES = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
+
+NEW_STATIC = {
+    "/settings": ("settings.html", "text/html; charset=utf-8"),
+    "/settings.html": ("settings.html", "text/html; charset=utf-8"),
+    "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),
+    "/theme-boot.js": ("theme-boot.js", "text/javascript; charset=utf-8"),
+    "/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
+    "/components.css": ("components.css", "text/css; charset=utf-8"),
+    "/favicon.svg": ("assets/favicon.svg", "image/svg+xml"),
+}
+
+NEW_STATIC_PREFIXES = ("/lib/", "/views/", "/assets/")
+ALLOWED_STATIC_SUFFIXES = {
+    ".html", ".js", ".css", ".svg", ".png", ".jpg", ".jpeg", ".webp",
+    ".ico", ".woff", ".woff2", ".json",
+}
+MAX_BODY_BYTES = 2 * 1024 * 1024
+
+API = Router()
+API.add("GET", "/api/settings/global", settings_api.get_global)
+API.add("POST", "/api/settings/global", settings_api.post_global)
+API.add("POST", "/api/settings/llm/test", settings_api.test_llm)
+API.add("GET", "/api/workspaces", workspaces_api.list_workspaces)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers
@@ -619,41 +652,161 @@ def get_profile() -> dict:
 # HTTP handler
 # ---------------------------------------------------------------------------
 class Handler(BaseHTTPRequestHandler):
-    server_version = "JobSearchUI/1.0"
+    server_version = "LeadForge/0.1"
 
     def log_message(self, *_args):  # keep the terminal clean
         pass
+
+    # -- security helpers -------------------------------------------------
+    def _allowed_origins(self) -> set[str]:
+        try:
+            port = self.server.server_address[1]
+        except (AttributeError, IndexError, TypeError):
+            port = None
+        if not port:
+            return set()
+        return {
+            f"http://127.0.0.1:{port}",
+            f"http://localhost:{port}",
+            f"http://[::1]:{port}",
+        }
+
+    def _origin_allowed(self) -> bool:
+        origin = (self.headers.get("Origin") or "").strip()
+        return not origin or origin in self._allowed_origins()
+
+    def _security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
+        self.send_header("Cache-Control", "no-store")
+
+    def _cors_headers(self) -> None:
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and origin in self._allowed_origins():
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header(
+                "Access-Control-Allow-Headers", "Content-Type, X-Workspace-Id"
+            )
+
+    def _send_bytes(self, body: bytes, content_type: str,
+                    status: int = 200) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self._security_headers()
+        self.end_headers()
+        self.wfile.write(body)
 
     def _send_json(self, payload, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._security_headers()
+        self._cors_headers()
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_static(self, filename: str, content_type: str) -> None:
-        path = WEB_DIR / filename
-        if not path.exists():
+    # -- static files -----------------------------------------------------
+    def _serve_web_file(self, filename: str,
+                        content_type: str | None = None) -> None:
+        try:
+            root = WEB_DIR.resolve()
+            target = (WEB_DIR / filename).resolve()
+        except OSError:
             self.send_error(404, "File not found")
             return
-        body = path.read_bytes()
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        if not target.is_relative_to(root) or not target.is_file():
+            self.send_error(404, "File not found")
+            return
+        if target.suffix.lower() not in ALLOWED_STATIC_SUFFIXES:
+            self.send_error(404, "File not found")
+            return
+        try:
+            body = target.read_bytes()
+        except OSError:
+            self.send_error(404, "File not found")
+            return
+        ctype = content_type or mimetypes.guess_type(str(target))[0]
+        ctype = ctype or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in (
+            "application/javascript", "application/json"
+        ):
+            if "charset" not in ctype:
+                ctype += "; charset=utf-8"
+        self._send_bytes(body, ctype)
 
+    def _send_static(self, filename: str, content_type: str) -> None:
+        self._serve_web_file(filename, content_type)
+
+    # -- request body -----------------------------------------------------
     def _body_json(self) -> dict:
-        length = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid Content-Length") from None
         if not length:
             return {}
+        if length < 0:
+            raise ValueError("Invalid Content-Length")
+        if length > MAX_BODY_BYTES:
+            raise ValueError("Request body is too large")
         try:
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
-            return {}
+            raise ValueError("Invalid JSON body") from None
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
+
+    # -- new API dispatch ------------------------------------------------
+    def _dispatch_new(self, method: str, body: dict) -> bool:
+        parsed = urlparse(self.path)
+        ctx = RequestContext(
+            method=method,
+            path=parsed.path,
+            query=parse_qs(parsed.query),
+            body=body if isinstance(body, dict) else {},
+            headers={k.lower(): v for k, v in self.headers.items()},
+        )
+        try:
+            ctx.conn = database.connect()
+        except (sqlite3.Error, OSError):
+            self._send_json(
+                {"ok": False, "error": "Database is unavailable",
+                 "code": "DATABASE_UNAVAILABLE"},
+                500,
+            )
+            return True
+        try:
+            result = API.dispatch(ctx)
+            if result is None:
+                return False
+            status, payload = result
+            self._send_json(payload, status)
+            return True
+        finally:
+            ctx.conn.close()
+
+    # -- HTTP verbs -------------------------------------------------------
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        if not self._origin_allowed():
+            self._send_json(
+                {"ok": False, "error": "Cross-origin request rejected",
+                 "code": "ORIGIN_REJECTED"},
+                403,
+            )
+            return
+        self.send_response(204)
+        self._security_headers()
+        self._cors_headers()
+        self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
@@ -664,9 +817,19 @@ class Handler(BaseHTTPRequestHandler):
             name, ctype = STATIC_FILES[path]
             self._send_static(name, ctype)
             return
+        if path in NEW_STATIC:
+            name, ctype = NEW_STATIC[path]
+            self._send_static(name, ctype)
+            return
         if path == "/favicon.ico":
             self.send_response(204)
+            self._security_headers()
             self.end_headers()
+            return
+        if path.startswith(NEW_STATIC_PREFIXES):
+            self._serve_web_file(path.lstrip("/"))
+            return
+        if self._dispatch_new("GET", {}):
             return
 
         try:
@@ -696,8 +859,23 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": str(exc)}, 500)
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._origin_allowed():
+            self._send_json(
+                {"ok": False, "error": "Cross-origin request rejected",
+                 "code": "ORIGIN_REJECTED"},
+                403,
+            )
+            return
         path = urlparse(self.path).path
-        body = self._body_json()
+        try:
+            body = self._body_json()
+        except ValueError as exc:
+            self._send_json(
+                {"ok": False, "error": str(exc), "code": "INVALID_BODY"}, 400
+            )
+            return
+        if self._dispatch_new("POST", body):
+            return
 
         try:
             if path == "/api/profile":
@@ -771,19 +949,50 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": str(exc)}, 500)
 
 
+def _configure_logging() -> None:
+    logger = logging.getLogger("leadforge")
+    if logger.handlers:
+        return
+    try:
+        config.LOG_DIR.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(
+            config.LOG_DIR / "leadforge.log", encoding="utf-8"
+        )
+        handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(levelname)s %(name)s: %(message)s"
+            )
+        )
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+    except OSError:
+        # Logging must never prevent the local server from starting.
+        pass
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Local web UI for jobsearch")
+    parser = argparse.ArgumentParser(description="LeadForge local server")
     parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--open", action="store_true", help="Open a browser tab on start")
     args = parser.parse_args()
 
+    if args.host not in ("127.0.0.1", "localhost"):
+        parser.error("LeadForge only binds to loopback (127.0.0.1 or localhost).")
+
     os.chdir(BASE_DIR)  # keep relative config paths (jobs.db, reports/) working
+    _configure_logging()
     apply_overrides(load_overrides())  # restore saved flag defaults on startup
-    storage.init_db()
+    db_info = database.initialize()
+    settings_store.apply_to_config(settings_store.load_settings())
 
     url = f"http://{args.host}:{args.port}"
-    print(f"\n  JobSearch UI  ->  {url}")
+    print(f"\n  LeadForge  ->  {url}")
+    print(f"  Settings   ->  {url}/settings")
+    print(f"  Database   ->  {db_info['path']} (schema v{db_info['version']})")
+    if db_info.get("backup"):
+        print(f"  Backup     ->  {db_info['backup']}")
     print("  Press Ctrl+C to stop.\n")
     def _open_browser() -> None:
         time.sleep(1.2)  # let the server bind before the browser connects

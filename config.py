@@ -343,3 +343,61 @@ ORG_CATEGORIES = [
     "photography studio",
     "signage company",
 ]
+
+# ────────────────────────────────────────────────────────────
+# LEADFORGE — application + AI foundation
+# ────────────────────────────────────────────────────────────
+# The values above are legacy configuration and must remain stable.  The
+# block below is additive and is used by the new LeadForge modules.
+APP_NAME = "LeadForge"
+APP_VERSION = "0.1.0-step1"
+APP_TAGLINE = "Find. Engage. Convert."
+
+BASE_DIR = Path(__file__).resolve().parent
+SETTINGS_PATH = BASE_DIR / "profile" / "settings.json"
+ENV_PATH = BASE_DIR / ".env"
+BACKUP_DIR = BASE_DIR / "backups"
+LOG_DIR = BASE_DIR / "logs"
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Primary AI provider.  The transport uses the OpenAI-compatible REST API.
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+OPENAI_DISCOVERY_MODEL = os.getenv("OPENAI_DISCOVERY_MODEL", "gpt-4o")
+OPENAI_PITCH_MODEL = os.getenv("OPENAI_PITCH_MODEL", "gpt-4o-mini")
+OPENAI_ENRICHMENT_MODEL = os.getenv("OPENAI_ENRICHMENT_MODEL", "gpt-4o-mini")
+LLM_TIMEOUT_SECONDS = _env_int("LLM_TIMEOUT_SECONDS", 30)
+LLM_MAX_RETRIES = _env_int("LLM_MAX_RETRIES", 2)
+LEADFORGE_QUALIFY_THRESHOLD = _env_int("LEADFORGE_QUALIFY_THRESHOLD", 45)
+ENRICHMENT_CONCURRENCY = _env_int("ENRICHMENT_CONCURRENCY", 4)
+
+# Additional discovery / enrichment providers.
+GOOGLE_PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY")
+HUNTER_API_KEY = os.getenv("HUNTER_API_KEY")
+BRIGHTDATA_ZONE = os.getenv("BRIGHTDATA_ZONE")
+
+# Scoring defaults for the new engine (Step 4 consumes these).
+FIT_WEIGHT = _env_float("FIT_WEIGHT", 0.6)
+INTENT_WEIGHT = _env_float("INTENT_WEIGHT", 0.4)
+SIGNAL_WEIGHTS = {
+    "hiring": _env_int("SIGNAL_WEIGHT_HIRING", 30),
+    "expansion": _env_int("SIGNAL_WEIGHT_EXPANSION", 20),
+    "technology": _env_int("SIGNAL_WEIGHT_TECHNOLOGY", 25),
+    "news": _env_int("SIGNAL_WEIGHT_NEWS", 15),
+}
+SIGNAL_FRESHNESS_DAYS = _env_int("SIGNAL_FRESHNESS_DAYS", 90)

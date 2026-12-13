@@ -3,11 +3,15 @@
 A simple browser front end for the jobsearch pipeline. No Flask, no npm, no build step —
 just Python's standard library plus the packages you already installed for the scraper.
 
+> **LeadForge Step 1:** the new AI/provider settings page is at
+> `http://127.0.0.1:8000/settings`. The legacy dashboard described below remains
+> at `/` during the migration. See [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md).
+
 ## Run it
 
 ```bash
 .\venv\Scripts\python.exe web_app.py
-# then open http://127.0.0.1:8000
+# then open http://127.0.0.1:8000/settings
 ```
 
 Options:
