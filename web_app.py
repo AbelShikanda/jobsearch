@@ -137,13 +137,19 @@ FLAGS_SCHEMA = [
 ]
 
 STATIC_FILES = {
-    "/": ("index.html", "text/html; charset=utf-8"),
+    "/": ("leadforge.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
 
 NEW_STATIC = {
+    "/accounts": ("leadforge.html", "text/html; charset=utf-8"),
+    "/leadforge.html": ("leadforge.html", "text/html; charset=utf-8"),
+    "/leadforge.js": ("leadforge.js", "text/javascript; charset=utf-8"),
+    "/leads.css": ("leads.css", "text/css; charset=utf-8"),
+    "/legacy": ("index.html", "text/html; charset=utf-8"),
+    "/legacy.html": ("index.html", "text/html; charset=utf-8"),
     "/settings": ("settings.html", "text/html; charset=utf-8"),
     "/settings.html": ("settings.html", "text/html; charset=utf-8"),
     "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),

@@ -338,7 +338,7 @@ function campaignItem(campaign) {
         <div class="lf-setup-item-meta">
           <span>${campaign.icp_name ? `ICP: ${esc(campaign.icp_name)}` : "No ICP selected"}</span>
           <span>Target ${formatNumber(campaign.target_count || 0)}</span>
-          <span>Created ${formatDate(campaign.created_at)}</span>
+          <span>Created ${esc(formatDate(campaign.created_at))}</span>
         </div>
         ${campaign.providers?.length ? chips(campaign.providers.map((provider) => (
           (PROVIDERS.find(([value]) => value === provider) || [provider, provider])[1]

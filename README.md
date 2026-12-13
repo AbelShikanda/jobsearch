@@ -5,21 +5,25 @@ This repository is being transformed from a job-scraping pipeline into
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**Step 5 enrichment is implemented:** account contacts, buying signals, and
-suppression lists now have workspace-scoped APIs, with deterministic scoring
-and agent enrichment. Step 1's migration/OpenAI settings, Step 2's setup,
-Step 3's discovery/CSV import, and Step 4's scoring remain in place. The live
-OpenAI ping remains blocked until you add your own key in Settings; no key is
-bundled with the project. The legacy job-search dashboard remains available at
-`/` while the new shell is promoted in Step 6.
+**Step 6 shell is implemented:** the LeadForge leads workspace is now served
+at `/`, with a searchable lead list, score/reason detail, job evidence,
+contacts, signals, campaign links, rescoring, enrichment, and suppression
+actions. The legacy job-search dashboard remains available at `/legacy`.
+Step 1's migration/OpenAI settings, Step 2's setup, Step 3's discovery/CSV
+import, Step 4's scoring, and Step 5's contacts/signals remain in place. The
+live OpenAI ping remains blocked until you add your own key in Settings; no key
+is bundled with the project.
 
+- Leads workspace: `http://127.0.0.1:8000/`
 - Workspace setup, discovery, import, and scoring: `http://127.0.0.1:8000/setup`
 - AI/provider settings: `http://127.0.0.1:8000/settings`
+- Legacy dashboard: `http://127.0.0.1:8000/legacy`
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
 - Step 2 notes: [`docs/LEADFORGE_STEP2.md`](docs/LEADFORGE_STEP2.md)
 - Step 3 notes: [`docs/LEADFORGE_STEP3.md`](docs/LEADFORGE_STEP3.md)
 - Step 4 notes: [`docs/LEADFORGE_STEP4.md`](docs/LEADFORGE_STEP4.md)
 - Step 5 notes: [`docs/LEADFORGE_STEP5.md`](docs/LEADFORGE_STEP5.md)
+- Step 6 notes: [`docs/LEADFORGE_STEP6.md`](docs/LEADFORGE_STEP6.md)
 - Themes: Midnight (default), Ivory, Signal
 - No emails, SMS, WhatsApp, or LinkedIn messages are sent automatically.
 

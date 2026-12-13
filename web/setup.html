@@ -14,7 +14,7 @@
 <body>
   <div class="lf-app">
     <aside class="lf-sidebar" aria-label="Primary navigation">
-      <a class="lf-brand" href="/setup" aria-label="LeadForge setup home">
+      <a class="lf-brand" href="/" aria-label="LeadForge leads home">
         <span class="lf-brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 19V9l8-5 8 5v10"/>
@@ -31,6 +31,10 @@
 
       <nav class="lf-nav">
         <div class="lf-nav-label">Workspace</div>
+        <a class="lf-nav-item" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg>
+          Leads
+        </a>
         <a class="lf-nav-item" href="/setup" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg>
           Workspace setup
@@ -39,15 +43,15 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-3v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-2.1-2.1.1-.1A1.7 1.7 0 0 0 7 15a1.7 1.7 0 0 0-1.6-1H5v-3h.4A1.7 1.7 0 0 0 7 9.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V4h3v.6a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.1 2.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.4v3H21a1.7 1.7 0 0 0-1.6 1z"/></svg>
           AI configuration
         </a>
-        <a class="lf-nav-item is-muted" href="/">
+        <a class="lf-nav-item is-muted" href="/legacy">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
           Legacy dashboard
         </a>
       </nav>
 
       <div class="lf-sidebar-foot">
-        <span class="lf-version">LeadForge v0.5.0 · Step 5</span>
-        <a class="lf-footer-link" href="/">
+        <span class="lf-version">LeadForge v0.6.0 · Step 6</span>
+        <a class="lf-footer-link" href="/legacy">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/><path d="M3 12h2M19 12h2"/></svg>
           Local-only server
         </a>
@@ -65,7 +69,7 @@
           </div>
         </div>
         <div class="lf-topbar-right">
-          <a class="lf-btn lf-btn--ghost lf-btn--sm" href="/">Legacy dashboard</a>
+          <a class="lf-btn lf-btn--ghost lf-btn--sm" href="/legacy">Legacy dashboard</a>
           <button type="button" class="lf-icon-btn" id="theme-toggle" aria-label="Switch theme" title="Switch theme"></button>
         </div>
       </header>

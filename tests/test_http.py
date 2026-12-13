@@ -59,6 +59,19 @@ class HttpTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    def test_leads_shell_and_legacy_promotion(self):
+        for path, marker in [
+            ("/", "leads-root"),
+            ("/accounts", "leads-root"),
+            ("/leadforge.js", "renderLeads"),
+            ("/leads.css", ".lf-lead-item"),
+            ("/legacy", "JobSearch"),
+            ("/index.html", "JobSearch"),
+        ]:
+            status, _, text = self.request(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(marker, text, path)
+
     def test_settings_page_and_modules_served(self):
         for path, marker in [
             ("/settings", "LeadForge"),

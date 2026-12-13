@@ -1,6 +1,7 @@
 # LeadForge Step 5 - Contacts, signals, and suppression
 
-**Status:** implemented and verified locally. Step 6 has not been started.
+**Status:** implemented and verified locally. Step 6 continues in
+[`LEADFORGE_STEP6.md`](LEADFORGE_STEP6.md).
 
 Step 5 adds the human and intent evidence layers around an account: contacts,
 buying signals, suppression lists, and an enrichment action that uses the AI

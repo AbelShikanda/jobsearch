@@ -1,6 +1,7 @@
 """Workspace-scoped account reads and deterministic score endpoints."""
 from __future__ import annotations
 
+import enrichment
 import normalization
 import scoring
 import settings_store
@@ -122,12 +123,21 @@ def get_account(ctx: RequestContext) -> dict:
         "ORDER BY c.updated_at DESC",
         (row["id"], row["workspace_id"]),
     ).fetchall()
+    contact_payloads = []
+    for item in contacts:
+        contact = dict(item)
+        match = enrichment.suppression_match(
+            ctx.conn, ctx.workspace_id, email=contact.get("email") or ""
+        )
+        contact["suppressed"] = bool(match)
+        contact["suppression_reason"] = match["reason"] if match else ""
+        contact_payloads.append(contact)
     return {
         "ok": True,
         "account": {**_account_payload(row), **counts},
         "jobs": [dict(item) for item in jobs],
         "signals": [dict(item) for item in signals],
-        "contacts": [dict(item) for item in contacts],
+        "contacts": contact_payloads,
         "campaigns": [dict(item) for item in campaigns],
     }
 

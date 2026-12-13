@@ -1258,7 +1258,14 @@ html[data-theme="ivory"] .lf-card {
   .lf-nav {
     width: 100%;
     margin-left: 0;
-    overflow-x: auto;
+    overflow-x: visible;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+
+  .lf-nav-item {
+    padding: 6px 8px;
+    font-size: 12px;
   }
 
   .lf-content {
