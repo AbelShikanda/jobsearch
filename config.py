@@ -350,7 +350,7 @@ ORG_CATEGORIES = [
 # The values above are legacy configuration and must remain stable.  The
 # block below is additive and is used by the new LeadForge modules.
 APP_NAME = "LeadForge"
-APP_VERSION = "0.1.0-step1"
+APP_VERSION = "0.2.0-step2"
 APP_TAGLINE = "Find. Engage. Convert."
 
 BASE_DIR = Path(__file__).resolve().parent

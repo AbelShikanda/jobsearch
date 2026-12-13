@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import api.settings as settings_api
+import api.setup as setup_api
 import api.workspaces as workspaces_api
 import config
 import database
@@ -146,6 +147,10 @@ NEW_STATIC = {
     "/theme-boot.js": ("theme-boot.js", "text/javascript; charset=utf-8"),
     "/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
     "/components.css": ("components.css", "text/css; charset=utf-8"),
+    "/setup": ("setup.html", "text/html; charset=utf-8"),
+    "/setup.html": ("setup.html", "text/html; charset=utf-8"),
+    "/setup.js": ("setup.js", "text/javascript; charset=utf-8"),
+    "/setup.css": ("setup.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("assets/favicon.svg", "image/svg+xml"),
 }
 
@@ -161,6 +166,24 @@ API.add("GET", "/api/settings/global", settings_api.get_global)
 API.add("POST", "/api/settings/global", settings_api.post_global)
 API.add("POST", "/api/settings/llm/test", settings_api.test_llm)
 API.add("GET", "/api/workspaces", workspaces_api.list_workspaces)
+
+API.add("GET", "/api/products", setup_api.list_products)
+API.add("POST", "/api/products", setup_api.create_product)
+API.add("GET", "/api/products/{id}", setup_api.get_product)
+API.add("PUT", "/api/products/{id}", setup_api.update_product)
+API.add("DELETE", "/api/products/{id}", setup_api.archive_product)
+
+API.add("GET", "/api/icps", setup_api.list_icps)
+API.add("POST", "/api/icps", setup_api.create_icp)
+API.add("GET", "/api/icps/{id}", setup_api.get_icp)
+API.add("PUT", "/api/icps/{id}", setup_api.update_icp)
+API.add("DELETE", "/api/icps/{id}", setup_api.delete_icp)
+
+API.add("GET", "/api/campaigns", setup_api.list_campaigns)
+API.add("POST", "/api/campaigns", setup_api.create_campaign)
+API.add("GET", "/api/campaigns/{id}", setup_api.get_campaign)
+API.add("PUT", "/api/campaigns/{id}", setup_api.update_campaign)
+API.add("DELETE", "/api/campaigns/{id}", setup_api.delete_campaign)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers
@@ -689,7 +712,9 @@ class Handler(BaseHTTPRequestHandler):
         if origin and origin in self._allowed_origins():
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header(
+                "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS"
+            )
             self.send_header(
                 "Access-Control-Allow-Headers", "Content-Type, X-Workspace-Id"
             )
@@ -947,6 +972,37 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Not found"}, 404)
         except Exception as exc:  # noqa: BLE001
             self._send_json({"error": str(exc)}, 500)
+
+    def do_PUT(self) -> None:  # noqa: N802
+        if not self._origin_allowed():
+            self._send_json(
+                {"ok": False, "error": "Cross-origin request rejected",
+                 "code": "ORIGIN_REJECTED"},
+                403,
+            )
+            return
+        try:
+            body = self._body_json()
+        except ValueError as exc:
+            self._send_json(
+                {"ok": False, "error": str(exc), "code": "INVALID_BODY"}, 400
+            )
+            return
+        if self._dispatch_new("PUT", body):
+            return
+        self._send_json({"error": "Not found"}, 404)
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        if not self._origin_allowed():
+            self._send_json(
+                {"ok": False, "error": "Cross-origin request rejected",
+                 "code": "ORIGIN_REJECTED"},
+                403,
+            )
+            return
+        if self._dispatch_new("DELETE", {}):
+            return
+        self._send_json({"error": "Not found"}, 404)
 
 
 def _configure_logging() -> None:

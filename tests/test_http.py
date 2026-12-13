@@ -92,6 +92,44 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("total", json.loads(text))
 
+    def test_setup_page_and_crud_routes(self):
+        for path, marker in [
+            ("/setup", "Workspace setup"),
+            ("/setup.js", "renderSetup"),
+            ("/setup.css", ".lf-setup-item"),
+            ("/views/setup.js", "campaignForm"),
+        ]:
+            status, _, text = self.request(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(marker, text, path)
+
+        status, _, text = self.request(
+            "/api/products",
+            method="POST",
+            body={"name": "HTTP Product", "features": ["A", "B"]},
+        )
+        self.assertEqual(status, 201, text)
+        product = json.loads(text)["product"]
+        self.assertEqual(product["features"], ["A", "B"])
+
+        status, _, text = self.request("/api/products")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(json.loads(text)["products"]), 1)
+
+        status, _, text = self.request(
+            f"/api/products/{product['id']}",
+            method="PUT",
+            body={"name": "HTTP Product 2", "active": False},
+        )
+        self.assertEqual(status, 200, text)
+        self.assertEqual(json.loads(text)["product"]["name"], "HTTP Product 2")
+
+        status, _, text = self.request(
+            f"/api/products/{product['id']}", method="DELETE"
+        )
+        self.assertEqual(status, 200, text)
+        self.assertTrue(json.loads(text)["product"]["active"] is False)
+
     def test_cross_origin_post_is_rejected(self):
         status, _, text = self.request(
             "/api/settings/global",
