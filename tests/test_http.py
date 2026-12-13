@@ -152,6 +152,52 @@ class HttpTests(unittest.TestCase):
         self.assertGreaterEqual(payload["total"], 1)
         self.assertIn("lead_score", payload["accounts"][0])
 
+    def test_contact_signal_and_suppression_routes(self):
+        status, _, text = self.request(
+            "/api/import/csv",
+            method="POST",
+            body={"csv": "name,website\nContacts Co,contacts.co.ke\n"},
+        )
+        self.assertEqual(status, 200, text)
+        status, _, text = self.request("/api/accounts?q=Contacts")
+        self.assertEqual(status, 200)
+        account_id = json.loads(text)["accounts"][0]["id"]
+
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/contacts",
+            method="POST",
+            body={
+                "name": "Jane",
+                "email": "jane@contacts.co.ke",
+                "email_status": "verified",
+                "is_primary": True,
+            },
+        )
+        self.assertEqual(status, 201, text)
+
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/signals",
+            method="POST",
+            body={
+                "signal_type": "hiring",
+                "description": "Hiring a sales lead",
+                "source_url": "https://contacts.co.ke/careers",
+            },
+        )
+        self.assertEqual(status, 201, text)
+
+        status, _, text = self.request(
+            "/api/suppressions",
+            method="POST",
+            body={"email": "jane@contacts.co.ke", "reason": "do not contact"},
+        )
+        self.assertEqual(status, 201, text)
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/contacts"
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(text)["contacts"][0]["suppressed"])
+
     def test_csv_import_and_discovery_routes(self):
         status, _, text = self.request(
             "/api/import/csv",

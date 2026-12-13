@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import api.accounts as accounts_api
+import api.contacts as contacts_api
 import api.discovery as discovery_api
 import api.settings as settings_api
 import api.setup as setup_api
@@ -193,6 +194,23 @@ API.add("GET", "/api/accounts", accounts_api.list_accounts)
 API.add("POST", "/api/accounts/score", accounts_api.score_many)
 API.add("GET", "/api/accounts/{id}", accounts_api.get_account)
 API.add("POST", "/api/accounts/{id}/score", accounts_api.score_one)
+
+API.add("GET", "/api/accounts/{id}/contacts", contacts_api.list_contacts)
+API.add("POST", "/api/accounts/{id}/contacts", contacts_api.create_contact)
+API.add("GET", "/api/contacts/{id}", contacts_api.get_contact)
+API.add("PUT", "/api/contacts/{id}", contacts_api.update_contact)
+API.add("DELETE", "/api/contacts/{id}", contacts_api.delete_contact)
+
+API.add("GET", "/api/accounts/{id}/signals", contacts_api.list_signals)
+API.add("POST", "/api/accounts/{id}/signals", contacts_api.create_signal)
+API.add("DELETE", "/api/signals/{id}", contacts_api.delete_signal)
+
+API.add("GET", "/api/suppressions", contacts_api.list_suppressions)
+API.add("POST", "/api/suppressions", contacts_api.create_suppression)
+API.add("POST", "/api/suppressions/check", contacts_api.check_suppression)
+API.add("DELETE", "/api/suppressions/{id}", contacts_api.delete_suppression)
+
+API.add("POST", "/api/accounts/{id}/enrich", contacts_api.enrich)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers

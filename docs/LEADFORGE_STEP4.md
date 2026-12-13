@@ -1,6 +1,7 @@
 # LeadForge Step 4 - Deterministic lead scoring
 
-**Status:** implemented and verified locally. Step 5 has not been started.
+**Status:** implemented and verified locally. Step 5 continues in
+[`LEADFORGE_STEP5.md`](LEADFORGE_STEP5.md).
 
 Step 4 turns discovered accounts into ranked leads. Scoring is deterministic,
 stored on the account, and explainable: every point has a human-readable reason.
