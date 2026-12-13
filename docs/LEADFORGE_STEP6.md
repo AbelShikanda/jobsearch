@@ -1,6 +1,7 @@
 # LeadForge Step 6 - Leads shell and account detail
 
-**Status:** implemented and verified locally. Step 7 has not been started.
+**Status:** implemented and verified locally. Step 7 continues in
+[`LEADFORGE_STEP7.md`](LEADFORGE_STEP7.md).
 
 Step 6 promotes the new LeadForge shell to `/` and moves the legacy job-search
 dashboard to `/legacy`. The workspace now opens on a usable lead list and

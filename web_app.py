@@ -37,6 +37,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import api.accounts as accounts_api
 import api.contacts as contacts_api
 import api.discovery as discovery_api
+import api.pitches as pitches_api
 import api.settings as settings_api
 import api.setup as setup_api
 import api.workspaces as workspaces_api
@@ -217,6 +218,10 @@ API.add("POST", "/api/suppressions/check", contacts_api.check_suppression)
 API.add("DELETE", "/api/suppressions/{id}", contacts_api.delete_suppression)
 
 API.add("POST", "/api/accounts/{id}/enrich", contacts_api.enrich)
+
+API.add("GET", "/api/accounts/{id}/pitches", pitches_api.list_pitches)
+API.add("POST", "/api/accounts/{id}/pitch", pitches_api.generate)
+API.add("GET", "/api/pitches/{id}", pitches_api.get_pitch)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers

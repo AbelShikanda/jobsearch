@@ -21,6 +21,7 @@ const STAGE_TONES = {
 
 const state = {
   accounts: [],
+  products: [],
   total: 0,
   q: "",
   stage: "",
@@ -293,6 +294,89 @@ function signalsCard(detail) {
     </section>`;
 }
 
+function pitchCard(detail) {
+  const pitches = detail.pitches || [];
+  const latest = pitches[0] || null;
+  const activeProducts = state.products.filter((product) => product.active);
+  const productOptions = [
+    ["", "No product — customize the offer"],
+    ...activeProducts.map((product) => [product.id, product.name]),
+  ];
+  const form = `
+    <form class="lf-pitch-form" id="pitch-form">
+      ${formError()}
+      <div class="lf-row">
+        ${selectField({
+          name: "style",
+          label: "Pitch style",
+          value: latest?.style || "product_offer",
+          options: [
+            ["product_offer", "Product offer"],
+            ["custom_build", "Custom build"],
+          ],
+        })}
+        ${selectField({
+          name: "product_id",
+          label: "Product",
+          value: latest?.product_id || "",
+          options: productOptions,
+        })}
+      </div>
+      <div class="lf-actions">
+        <button type="submit" class="lf-btn lf-btn--primary lf-btn--sm">${icon("spark", 14)} ${latest ? "Regenerate draft" : "Generate draft"}</button>
+        <span class="lf-hint">Draft only. Nothing is sent from this page.</span>
+      </div>
+    </form>`;
+  if (!latest) {
+    return `
+      <section class="lf-card lf-detail-card" id="pitch-card">
+        <div class="lf-card-head"><div><div class="lf-card-title">${icon("send", 16)} Pitch draft</div><div class="lf-card-desc">Product offer or custom build, with email, SMS, WhatsApp, and LinkedIn variants.</div></div>${badge("Draft only")}</div>
+        <div class="lf-card-body">
+          ${form}
+          ${emptyBlock("No pitch draft yet", "Generate a five-section draft from the product, account, and documented signals.")}
+        </div>
+      </section>`;
+  }
+  const channel = (label, key, text) => `
+    <div class="lf-pitch-channel">
+      <div class="lf-pitch-channel-head">
+        <strong>${esc(label)}</strong>
+        <button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" data-action="copy-pitch" data-channel="${key}">Copy</button>
+      </div>
+      <pre class="lf-pitch-text">${esc(text || "—")}</pre>
+    </div>`;
+  return `
+    <section class="lf-card lf-detail-card" id="pitch-card">
+      <div class="lf-card-head">
+        <div><div class="lf-card-title">${icon("send", 16)} Pitch draft</div><div class="lf-card-desc">Latest draft saved to this account's activity history.</div></div>
+        <div class="lf-actions">
+          ${badge("Draft only")}
+          ${badge(latest.fallback ? "PLAYBOOK fallback" : "OpenAI", latest.fallback ? "warning" : "success")}
+        </div>
+      </div>
+      <div class="lf-card-body">
+        ${form}
+        <div class="lf-pitch-meta">
+          <span>${titleCase(latest.style)}</span>
+          <span>${esc(formatDate(latest.created_at))}</span>
+          ${pitches.length > 1 ? `<span>${formatNumber(pitches.length)} saved drafts</span>` : ""}
+        </div>
+        ${latest.errors?.length ? `<div class="lf-note lf-note--warning">${icon("alert", 15)}<span>${esc(latest.errors.map((item) => item.message).join(" · "))}</span></div>` : ""}
+        <div class="lf-pitch-email">
+          <div class="lf-pitch-channel-head"><strong>Email</strong><button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" data-action="copy-pitch" data-channel="email">Copy email</button></div>
+          <div class="lf-pitch-subject">${esc(latest.subject)}</div>
+          <pre class="lf-pitch-text lf-pitch-body">${esc(latest.email_body)}</pre>
+        </div>
+        <div class="lf-pitch-channels">
+          ${channel("SMS", "sms", latest.sms)}
+          ${channel("WhatsApp", "whatsapp", latest.whatsapp)}
+          ${channel("LinkedIn", "linkedin", latest.linkedin)}
+        </div>
+        ${latest.evidence_used?.length ? `<div class="lf-pitch-evidence"><strong>Evidence used</strong><ul class="lf-reason-list">${latest.evidence_used.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>` : ""}
+      </div>
+    </section>`;
+}
+
 function jobsCard(detail) {
   const jobs = detail.jobs || [];
   const items = jobs.length ? `<div class="lf-detail-list">${jobs.map((job) => `
@@ -379,6 +463,7 @@ function detailView() {
         ${contactsCard(state.detail)}
         ${signalsCard(state.detail)}
       </div>
+      ${pitchCard(state.detail)}
       ${jobsCard(state.detail)}
       ${campaignsCard(state.detail)}
     </div>`;
@@ -616,6 +701,67 @@ async function submitSignal(form) {
   }
 }
 
+async function copyText(text) {
+  if (!text) return false;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      return copied;
+    } catch (fallbackError) {
+      return false;
+    }
+  }
+}
+
+async function actionCopy(button) {
+  const pitch = state.detail?.pitches?.[0];
+  if (!pitch) return;
+  const channel = button.dataset.channel;
+  const text = channel === "email"
+    ? `Subject: ${pitch.subject}\n\n${pitch.email_body}`
+    : pitch[channel] || "";
+  const copied = await copyText(text);
+  toast(copied ? "Copied to clipboard." : "Could not copy.", copied ? "success" : "danger");
+}
+
+async function submitPitch(form) {
+  if (!state.selectedId) return;
+  const data = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  setBusy(button, true, "Drafting.");
+  try {
+    const result = await api(`/api/accounts/${encodeURIComponent(state.selectedId)}/pitch`, {
+      method: "POST",
+      body: {
+        style: data.get("style"),
+        product_id: data.get("product_id"),
+      },
+      timeout: 90000,
+    });
+    toast(
+      result.pitch?.fallback
+        ? "Draft generated from the PLAYBOOK fallback."
+        : "Draft generated with OpenAI.",
+      "success",
+    );
+    await reload({ list: false });
+  } catch (error) {
+    setBusy(button, false);
+    showFormError(form, error.message);
+  }
+}
+
 function bind(root) {
   root.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-action]");
@@ -662,6 +808,10 @@ function bind(root) {
       await actionSuppressContact(button);
       return;
     }
+    if (action === "copy-pitch") {
+      await actionCopy(button);
+      return;
+    }
     if (action === "primary-contact") {
       await actionPrimary(button);
       return;
@@ -696,6 +846,10 @@ function bind(root) {
       event.preventDefault();
       await submitSignal(form);
     }
+    if (form.id === "pitch-form") {
+      event.preventDefault();
+      await submitPitch(form);
+    }
   });
 
   window.addEventListener("hashchange", () => {
@@ -722,11 +876,13 @@ function setWorkspaceName() {
 async function loadInitial(root) {
   root.innerHTML = loadingBlock("Loading leads");
   try {
-    const [list, workspaces] = await Promise.all([
+    const [list, workspaces, products] = await Promise.all([
       api("/api/accounts?limit=200"),
       api("/api/workspaces").catch(() => null),
+      api("/api/products").catch(() => ({ products: [] })),
     ]);
     state.accounts = list.accounts || [];
+    state.products = products.products || [];
     state.total = Number(list.total || 0);
     state.workspace = workspaces?.workspaces?.find(
       (item) => item.id === workspaces.current_workspace_id,

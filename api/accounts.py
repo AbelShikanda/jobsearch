@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import enrichment
 import normalization
+import pitching
 import scoring
 import settings_store
 from api.common import (
@@ -139,6 +140,9 @@ def get_account(ctx: RequestContext) -> dict:
         "signals": [dict(item) for item in signals],
         "contacts": contact_payloads,
         "campaigns": [dict(item) for item in campaigns],
+        "pitches": pitching.latest_pitches(
+            ctx.conn, ctx.workspace_id, row["id"], limit=10
+        ),
     }
 
 

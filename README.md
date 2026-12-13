@@ -5,14 +5,14 @@ This repository is being transformed from a job-scraping pipeline into
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**Step 6 shell is implemented:** the LeadForge leads workspace is now served
-at `/`, with a searchable lead list, score/reason detail, job evidence,
-contacts, signals, campaign links, rescoring, enrichment, and suppression
-actions. The legacy job-search dashboard remains available at `/legacy`.
-Step 1's migration/OpenAI settings, Step 2's setup, Step 3's discovery/CSV
-import, Step 4's scoring, and Step 5's contacts/signals remain in place. The
-live OpenAI ping remains blocked until you add your own key in Settings; no key
-is bundled with the project.
+**Step 7 pitch drafts are implemented:** the leads workspace can generate
+Product Offer or Custom Build drafts with five email sections and SMS, WhatsApp,
+and LinkedIn variants. Drafts are saved as activities and never sent. The legacy
+job-search dashboard remains available at `/legacy`. Step 1's migration/OpenAI
+settings, Step 2's setup, Step 3's discovery/CSV import, Step 4's scoring,
+Step 5's contacts/signals, and Step 6's shell remain in place. The live OpenAI
+ping remains blocked until you add your own key in Settings; no key is bundled
+with the project.
 
 - Leads workspace: `http://127.0.0.1:8000/`
 - Workspace setup, discovery, import, and scoring: `http://127.0.0.1:8000/setup`
@@ -24,6 +24,7 @@ is bundled with the project.
 - Step 4 notes: [`docs/LEADFORGE_STEP4.md`](docs/LEADFORGE_STEP4.md)
 - Step 5 notes: [`docs/LEADFORGE_STEP5.md`](docs/LEADFORGE_STEP5.md)
 - Step 6 notes: [`docs/LEADFORGE_STEP6.md`](docs/LEADFORGE_STEP6.md)
+- Step 7 notes: [`docs/LEADFORGE_STEP7.md`](docs/LEADFORGE_STEP7.md)
 - Themes: Midnight (default), Ivory, Signal
 - No emails, SMS, WhatsApp, or LinkedIn messages are sent automatically.
 

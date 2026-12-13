@@ -211,6 +211,43 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(text)["contacts"][0]["suppressed"])
 
+    def test_pitch_routes_and_fallback(self):
+        status, _, text = self.request(
+            "/api/import/csv",
+            method="POST",
+            body={"csv": "name,website,category,location\nPitch Co,pitch.co.ke,logistics,Nairobi\n"},
+        )
+        self.assertEqual(status, 200, text)
+        status, _, text = self.request("/api/accounts?q=Pitch%20Co")
+        account_id = json.loads(text)["accounts"][0]["id"]
+
+        with mock.patch.dict(
+            os.environ,
+            {"OPENAI_API_KEY": ""},
+        ), mock.patch.object(config, "OPENAI_API_KEY", None):
+            status, _, text = self.request(
+                f"/api/accounts/{account_id}/pitch",
+                method="POST",
+                body={"style": "custom_build"},
+            )
+        self.assertEqual(status, 201, text)
+        payload = json.loads(text)
+        pitch = payload["pitch"]
+        self.assertTrue(payload["draft_only"])
+        self.assertTrue(pitch["fallback"])
+        for marker in (
+            "Hook:", "Identified business pain:", "Proposed solution:",
+            "Value or proof:", "Clear call to action:",
+        ):
+            self.assertIn(marker, pitch["email_body"])
+        self.assertTrue(pitch["sms"])
+        self.assertTrue(pitch["whatsapp"])
+        self.assertTrue(pitch["linkedin"])
+
+        status, _, text = self.request(f"/api/accounts/{account_id}/pitches")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(json.loads(text)["pitches"]), 1)
+
     def test_csv_import_and_discovery_routes(self):
         status, _, text = self.request(
             "/api/import/csv",

@@ -348,6 +348,86 @@
   color: var(--accent);
 }
 
+.lf-pitch-form {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.lf-pitch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.lf-pitch-email,
+.lf-pitch-channel {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+
+.lf-pitch-subject {
+  margin: 8px 0;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.lf-pitch-text {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lf-pitch-body {
+  max-height: 520px;
+  overflow: auto;
+}
+
+.lf-pitch-channel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--text-strong);
+  font-size: 12px;
+}
+
+.lf-pitch-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lf-pitch-evidence {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lf-pitch-evidence strong {
+  color: var(--text-strong);
+}
+
+@media (max-width: 1100px) {
+  .lf-pitch-channels {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1100px) {
   .lf-leads-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
