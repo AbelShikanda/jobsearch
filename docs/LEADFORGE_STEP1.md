@@ -1,6 +1,7 @@
 # LeadForge Step 1 — Foundation and AI settings
 
-**Status:** implemented and verified locally. Step 2 has not been started.
+**Status:** implemented and verified locally. Step 2 continues in
+[`LEADFORGE_STEP2.md`](LEADFORGE_STEP2.md).
 
 Step 1 establishes the new application foundation without removing the legacy
 job-search workflow. The old dashboard and its API remain available at `/`.

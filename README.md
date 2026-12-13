@@ -5,17 +5,18 @@ This repository is being transformed from a job-scraping pipeline into
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**Step 2 setup is implemented:** workspace-scoped products, ideal customer
-profiles (ICPs), and campaigns now have CRUD APIs and a vanilla `/setup` UI.
-Step 1's migration, OpenAI transport, provider fallbacks, and `/settings` page
+**Step 3 discovery is implemented:** campaigns can run OpenAI-first discovery
+with provider fallbacks, and a manual CSV importer is always available. Step 1's
+migration, OpenAI transport, provider settings, and Step 2's workspace setup
 remain in place. The live OpenAI ping remains blocked until you add your own key
 in Settings; no key is bundled with the project. The legacy job-search dashboard
 remains available at `/` while later stages are built.
 
-- Workspace setup: `http://127.0.0.1:8000/setup`
+- Workspace setup, discovery, and CSV import: `http://127.0.0.1:8000/setup`
 - AI/provider settings: `http://127.0.0.1:8000/settings`
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
 - Step 2 notes: [`docs/LEADFORGE_STEP2.md`](docs/LEADFORGE_STEP2.md)
+- Step 3 notes: [`docs/LEADFORGE_STEP3.md`](docs/LEADFORGE_STEP3.md)
 - Themes: Midnight (default), Ivory, Signal
 - No emails, SMS, WhatsApp, or LinkedIn messages are sent automatically.
 

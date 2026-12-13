@@ -1,6 +1,7 @@
 # LeadForge Step 2 - Workspace setup
 
-**Status:** implemented and verified locally. Step 3 has not been started.
+**Status:** implemented and verified locally. Step 3 continues in
+[`LEADFORGE_STEP3.md`](LEADFORGE_STEP3.md).
 
 Step 2 gives the workspace a usable starting point: what the business sells, who
 it should target, and which campaign will eventually run discovery. The legacy

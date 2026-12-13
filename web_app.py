@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import api.discovery as discovery_api
 import api.settings as settings_api
 import api.setup as setup_api
 import api.workspaces as workspaces_api
@@ -184,6 +185,8 @@ API.add("POST", "/api/campaigns", setup_api.create_campaign)
 API.add("GET", "/api/campaigns/{id}", setup_api.get_campaign)
 API.add("PUT", "/api/campaigns/{id}", setup_api.update_campaign)
 API.add("DELETE", "/api/campaigns/{id}", setup_api.delete_campaign)
+API.add("POST", "/api/campaigns/{id}/discover", discovery_api.discover_campaign)
+API.add("POST", "/api/import/csv", discovery_api.import_csv)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers

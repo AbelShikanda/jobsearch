@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -129,6 +130,43 @@ class HttpTests(unittest.TestCase):
         )
         self.assertEqual(status, 200, text)
         self.assertTrue(json.loads(text)["product"]["active"] is False)
+
+    def test_csv_import_and_discovery_routes(self):
+        status, _, text = self.request(
+            "/api/import/csv",
+            method="POST",
+            body={"csv": "name,website,category\nAcme,acme.co.ke,logistics\n"},
+        )
+        self.assertEqual(status, 200, text)
+        self.assertEqual(json.loads(text)["created"], 1)
+
+        status, _, text = self.request(
+            "/api/campaigns",
+            method="POST",
+            body={"name": "Discovery route"},
+        )
+        self.assertEqual(status, 201, text)
+        campaign_id = json.loads(text)["campaign"]["id"]
+
+        with mock.patch.dict(
+            os.environ,
+            {
+                "OPENAI_API_KEY": "",
+                "SERPER_API_KEY": "",
+                "BRIGHTDATA_API_KEY": "",
+                "BRIGHTDATA_ZONE": "",
+                "GOOGLE_PLACES_API_KEY": "",
+            },
+        ), mock.patch.object(config, "OPENAI_API_KEY", None):
+            status, _, text = self.request(
+                f"/api/campaigns/{campaign_id}/discover",
+                method="POST",
+                body={"limit": 3},
+            )
+        self.assertEqual(status, 200, text)
+        payload = json.loads(text)
+        self.assertEqual(payload["provider"], "none")
+        self.assertTrue(payload["errors"])
 
     def test_cross_origin_post_is_rejected(self):
         status, _, text = self.request(

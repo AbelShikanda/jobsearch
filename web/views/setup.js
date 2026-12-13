@@ -340,6 +340,9 @@ function campaignItem(campaign) {
         ))) : `<div class="lf-hint">Uses the global discovery fallback order.</div>`}
       </div>
       <div class="lf-setup-actions">
+        <button type="button" class="lf-btn lf-btn--sm" data-action="discover" data-id="${esc(campaign.id)}">
+          ${icon("spark", 14)} Discover
+        </button>
         <button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" data-action="edit" data-kind="campaign" data-id="${esc(campaign.id)}">
           ${icon("edit", 14)} Edit
         </button>
@@ -407,6 +410,46 @@ function campaignsSection(state) {
     </section>`;
 }
 
+function importSection(state) {
+  const campaignOptions = [
+    ["", "No campaign — save to the workspace only"],
+    ...state.campaigns.map((campaign) => [campaign.id, campaign.name]),
+  ];
+  return `
+    <section class="lf-card" id="import-section">
+      <div class="lf-card-head">
+        <div>
+          <div class="lf-card-title">${icon("database", 16)} Import businesses</div>
+          <div class="lf-card-desc">Manual CSV is always available, even when no discovery provider is configured.</div>
+        </div>
+        <span class="lf-badge">Fallback</span>
+      </div>
+      <div class="lf-card-body">
+        <form class="lf-setup-form" id="import-form">
+          <div class="lf-form-head">
+            <strong>Import a CSV</strong>
+            <span class="lf-muted">Use a name/company column; website, category, location, and description are optional.</span>
+          </div>
+          ${errorBox()}
+          <div class="lf-row">
+            <label class="lf-field">
+              <span class="lf-label">CSV file</span>
+              <input class="lf-input" type="file" id="import-file" accept=".csv,text/csv">
+              <span class="lf-hint">The file is read locally and posted to the local server.</span>
+            </label>
+            ${selectField({ name: "campaign_id", label: "Attach to campaign", value: "", options: campaignOptions })}
+          </div>
+          <textarea class="lf-textarea" name="csv" rows="6" required
+            placeholder="name,website,category,location,description&#10;Acme Logistics,acme.co.ke,logistics,Nairobi,Public listing"></textarea>
+          <div class="lf-actions">
+            <button type="submit" class="lf-btn lf-btn--primary">${icon("up", 14)} Import rows</button>
+            <span class="lf-hint">Up to 2,000 rows. Existing accounts are enriched rather than duplicated.</span>
+          </div>
+        </form>
+      </div>
+    </section>`;
+}
+
 function markup(state) {
   return `
     ${stats(state)}
@@ -414,6 +457,7 @@ function markup(state) {
       ${productsSection(state)}
       ${icpsSection(state)}
       ${campaignsSection(state)}
+      ${importSection(state)}
     </div>`;
 }
 
@@ -504,6 +548,67 @@ async function refresh(root, state) {
   root.innerHTML = markup(state);
 }
 
+async function discoverCampaign(root, state, button) {
+  const id = button.dataset.id;
+  const campaign = state.campaigns.find((item) => item.id === id);
+  if (!campaign) return;
+  if (!window.confirm(
+    `Run discovery for "${campaign.name}"? Configured providers may make external requests.`,
+  )) return;
+
+  setBusy(button, true, "Discovering.");
+  try {
+    const result = await api(`/api/campaigns/${encodeURIComponent(id)}/discover`, {
+      method: "POST",
+      body: { limit: 10 },
+      timeout: 60000,
+    });
+    const total = Number(result.created || 0) + Number(result.existing || 0);
+    if (total > 0) {
+      toast(
+        `${formatNumber(result.created || 0)} new, ${formatNumber(result.existing || 0)} existing via ${result.provider || "discovery"}.`,
+        "success",
+        7000,
+      );
+    } else {
+      const first = result.errors?.[0]?.message || "No usable businesses were returned.";
+      toast(`No businesses found. ${first}`, "warning", 9000);
+    }
+    await refresh(root, state);
+  } catch (error) {
+    setBusy(button, false);
+    toast(error.message || "Discovery failed.", "danger");
+  }
+}
+
+async function importCsv(root, state, form) {
+  const button = form.querySelector('button[type="submit"]');
+  const csv = form.querySelector('textarea[name="csv"]')?.value || "";
+  if (!csv.trim()) {
+    showFormError(form, "Choose a CSV file or paste rows first.");
+    return;
+  }
+  const campaignId = form.querySelector('select[name="campaign_id"]')?.value || "";
+  setBusy(button, true, "Importing.");
+  try {
+    const result = await api("/api/import/csv", {
+      method: "POST",
+      body: { csv, campaign_id: campaignId },
+      timeout: 60000,
+    });
+    const errors = Array.isArray(result.errors) ? result.errors.length : 0;
+    toast(
+      `${formatNumber(result.created || 0)} created, ${formatNumber(result.existing || 0)} existing${errors ? `, ${formatNumber(errors)} skipped` : ""}.`,
+      errors ? "warning" : "success",
+      8000,
+    );
+    await refresh(root, state);
+  } catch (error) {
+    setBusy(button, false);
+    showFormError(form, error.message || "CSV import failed.");
+  }
+}
+
 async function deleteItem(root, state, button) {
   const { action, id } = button.dataset;
   const messages = {
@@ -555,6 +660,10 @@ function bind(root, state) {
       root.innerHTML = markup(state);
       return;
     }
+    if (action === "discover") {
+      await discoverCampaign(root, state, button);
+      return;
+    }
     if (action.startsWith("archive-") || action.startsWith("delete-")) {
       await deleteItem(root, state, button);
     }
@@ -562,7 +671,13 @@ function bind(root, state) {
 
   root.addEventListener("submit", async (event) => {
     const form = event.target.closest("form");
-    if (!form || !ENDPOINTS[form.id]) return;
+    if (!form) return;
+    if (form.id === "import-form") {
+      event.preventDefault();
+      await importCsv(root, state, form);
+      return;
+    }
+    if (!ENDPOINTS[form.id]) return;
     event.preventDefault();
 
     const button = form.querySelector('button[type="submit"]');
@@ -583,6 +698,20 @@ function bind(root, state) {
     } catch (error) {
       setBusy(button, false);
       showFormError(form, error.message);
+    }
+  });
+
+  root.addEventListener("change", async (event) => {
+    if (event.target.id !== "import-file") return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const textarea = qs('#import-form textarea[name="csv"]', root);
+      if (textarea) textarea.value = text;
+      toast(`Loaded ${file.name}.`, "success", 3000);
+    } catch (error) {
+      toast(error.message || "Could not read that file.", "danger");
     }
   });
 }
