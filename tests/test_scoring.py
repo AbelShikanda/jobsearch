@@ -123,7 +123,7 @@ class ScoringTests(unittest.TestCase):
         self.assertTrue(result["disqualified"])
         self.assertEqual(result["lead_score"], 0)
         self.assertEqual(result["threshold"], 0)
-        self.assertTrue(result["qualified"])
+        self.assertFalse(result["qualified"])
 
     def test_signal_weight_is_bounded(self):
         now = datetime.now(timezone.utc).isoformat()

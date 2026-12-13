@@ -5,18 +5,20 @@ This repository is being transformed from a job-scraping pipeline into
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**Step 9 pipeline board is implemented:** the new `/pipeline` view groups leads
-by stage and supports drag-to-stage updates. Stage transitions, follow-ups,
-notes, activity history, suppression gates, and draft-only pitches remain
-available in the leads workspace. The legacy job-search dashboard remains at
-`/legacy`. Steps 1-8 remain in place. The live OpenAI ping remains blocked until
-you add your own key in Settings; no key is bundled with the project.
+**LeadForge 2.0 Step 10 is complete:** the local application now covers workspace
+setup, discovery/CSV import, deterministic scoring, contacts/signals,
+suppression, draft-only pitches, lead detail, stage/follow-up/activity
+workflow, and a pipeline board. The legacy job-search dashboard remains
+available at `/legacy`; legacy APIs are preserved. The live OpenAI and provider
+checks remain opt-in because no keys are bundled. Add keys through Settings
+when you want to exercise live AI/search calls.
 
 - Leads workspace: `http://127.0.0.1:8000/`
 - Pipeline board: `http://127.0.0.1:8000/pipeline`
 - Workspace setup, discovery, import, and scoring: `http://127.0.0.1:8000/setup`
 - AI/provider settings: `http://127.0.0.1:8000/settings`
 - Legacy dashboard: `http://127.0.0.1:8000/legacy`
+- Final audit and release notes: [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md)
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
 - Step 2 notes: [`docs/LEADFORGE_STEP2.md`](docs/LEADFORGE_STEP2.md)
 - Step 3 notes: [`docs/LEADFORGE_STEP3.md`](docs/LEADFORGE_STEP3.md)

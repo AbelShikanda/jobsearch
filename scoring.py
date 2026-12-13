@@ -230,7 +230,7 @@ def score_account(
     if raw_threshold is None:
         raw_threshold = DEFAULT_THRESHOLD
     threshold = max(0, min(100, int(raw_threshold)))
-    qualified = lead_score >= threshold
+    qualified = lead_score >= threshold and not disqualified
     reasons.append(
         f"Lead score {lead_score} {'meets' if qualified else 'is below'} "
         f"threshold {threshold}"

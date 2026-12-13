@@ -130,6 +130,12 @@ def generate_pitch(
                 "code": exc.code,
                 "message": normalization.strip_text(str(exc), 300),
             })
+    else:
+        errors.append({
+            "provider": "openai",
+            "code": "LLM_NOT_CONFIGURED",
+            "message": "Add an OpenAI key to generate pitches with AI; the PLAYBOOK fallback was used.",
+        })
 
     draft = fallback_pitch(
         style=style,

@@ -3,11 +3,12 @@
 A simple browser front end for the jobsearch pipeline. No Flask, no npm, no build step —
 just Python's standard library plus the packages you already installed for the scraper.
 
-> **LeadForge Step 9:** the leads workspace is at `http://127.0.0.1:8000/`,
-> with a drag-to-stage pipeline board at `/pipeline`; configure products, ICPs,
-> campaigns, discovery, imports, and scoring at `/setup`; manage AI providers
-> at `/settings`. The legacy job-search dashboard described below is at
-> `/legacy`. See [`docs/LEADFORGE_STEP9.md`](docs/LEADFORGE_STEP9.md).
+> **LeadForge 2.0 (Step 10):** the leads workspace is at
+> `http://127.0.0.1:8000/`, with a drag-to-stage pipeline board at `/pipeline`;
+> configure products, ICPs, campaigns, discovery, imports, and scoring at
+> `/setup`; manage AI providers at `/settings`. The legacy job-search dashboard
+> described below is at `/legacy`. See
+> [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md).
 
 ## Run it
 

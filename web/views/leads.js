@@ -432,7 +432,7 @@ function pitchCard(detail) {
       <div class="lf-card-body">
         ${form}
         <div class="lf-pitch-meta">
-          <span>${titleCase(latest.style)}</span>
+          <span>${esc(titleCase(latest.style))}</span>
           <span>${esc(formatDate(latest.created_at))}</span>
           ${pitches.length > 1 ? `<span>${formatNumber(pitches.length)} saved drafts</span>` : ""}
         </div>

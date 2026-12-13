@@ -1,6 +1,7 @@
 # LeadForge Step 9 - Pipeline board
 
-**Status:** implemented and verified locally. Step 10 has not been started.
+**Status:** implemented and verified locally. Step 10 is the final
+hardening/release pass.
 
 Step 9 adds a pipeline board at `/pipeline`. Leads are grouped by stage and can
 be moved with drag-and-drop or opened for the full evidence/detail view. Every
