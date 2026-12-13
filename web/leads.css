@@ -422,6 +422,45 @@
   color: var(--text-strong);
 }
 
+.lf-pipeline-form {
+  margin: 0;
+  padding: 0;
+}
+
+.lf-activity-list {
+  display: grid;
+  gap: 8px;
+}
+
+.lf-activity-item {
+  padding: 10px 12px;
+  border-left: 2px solid var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.lf-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted-2);
+  font-size: 10px;
+}
+
+.lf-activity-subject {
+  margin-top: 5px;
+  color: var(--text-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lf-activity-body {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 @media (max-width: 1100px) {
   .lf-pitch-channels {
     grid-template-columns: 1fr;

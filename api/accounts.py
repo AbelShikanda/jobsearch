@@ -6,6 +6,7 @@ import normalization
 import pitching
 import scoring
 import settings_store
+from api.activities import activity_payload
 from api.common import (
     ApiError,
     RequestContext,
@@ -124,6 +125,11 @@ def get_account(ctx: RequestContext) -> dict:
         "ORDER BY c.updated_at DESC",
         (row["id"], row["workspace_id"]),
     ).fetchall()
+    activities = ctx.conn.execute(
+        "SELECT * FROM activities WHERE account_id = ? AND workspace_id = ? "
+        "ORDER BY created_at DESC, id DESC LIMIT 30",
+        (row["id"], row["workspace_id"]),
+    ).fetchall()
     contact_payloads = []
     for item in contacts:
         contact = dict(item)
@@ -143,6 +149,7 @@ def get_account(ctx: RequestContext) -> dict:
         "pitches": pitching.latest_pitches(
             ctx.conn, ctx.workspace_id, row["id"], limit=10
         ),
+        "activities": [activity_payload(item) for item in activities],
     }
 
 

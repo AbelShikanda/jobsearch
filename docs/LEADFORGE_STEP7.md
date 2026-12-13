@@ -1,6 +1,7 @@
 # LeadForge Step 7 - Pitch drafts
 
-**Status:** implemented and verified locally. Step 8 has not been started.
+**Status:** implemented and verified locally. Step 8 continues in
+[`LEADFORGE_STEP8.md`](LEADFORGE_STEP8.md).
 
 Step 7 adds draft-only pitch generation to the lead detail. OpenAI is the primary
 writer; if no key is configured or its output is missing a required part, the

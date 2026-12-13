@@ -211,6 +211,49 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(text)["contacts"][0]["suppressed"])
 
+    def test_stage_and_activity_routes(self):
+        status, _, text = self.request(
+            "/api/import/csv",
+            method="POST",
+            body={"csv": "name,website\nStage Co,stage.co.ke\n"},
+        )
+        self.assertEqual(status, 200, text)
+        status, _, text = self.request("/api/accounts?q=Stage%20Co")
+        account_id = json.loads(text)["accounts"][0]["id"]
+        self.request(
+            f"/api/accounts/{account_id}/contacts",
+            method="POST",
+            body={"name": "Stage Contact", "email": "stage@stage.co.ke",
+                  "is_primary": True},
+        )
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/stage",
+            method="POST",
+            body={"stage": "qualified", "note": "Looks relevant"},
+        )
+        self.assertEqual(status, 200, text)
+        self.assertEqual(json.loads(text)["account"]["stage"], "qualified")
+
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/activities"
+        )
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(len(json.loads(text)["activities"]), 1)
+
+        status, _, text = self.request(
+            "/api/suppressions",
+            method="POST",
+            body={"email": "stage@stage.co.ke"},
+        )
+        self.assertEqual(status, 201, text)
+        status, _, text = self.request(
+            f"/api/accounts/{account_id}/stage",
+            method="POST",
+            body={"stage": "contacted"},
+        )
+        self.assertEqual(status, 409, text)
+        self.assertEqual(json.loads(text)["code"], "SUPPRESSED")
+
     def test_pitch_routes_and_fallback(self):
         status, _, text = self.request(
             "/api/import/csv",

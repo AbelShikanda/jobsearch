@@ -294,6 +294,81 @@ function signalsCard(detail) {
     </section>`;
 }
 
+function pipelineCard(detail) {
+  const account = detail.account;
+  const suppressed = (detail.contacts || []).some((contact) => contact.suppressed);
+  const followUp = account.next_follow_up ? String(account.next_follow_up).slice(0, 10) : "";
+  return `
+    <section class="lf-card lf-detail-card" id="pipeline-card">
+      <div class="lf-card-head">
+        <div><div class="lf-card-title">${icon("target", 16)} Pipeline</div><div class="lf-card-desc">Move the lead and schedule the next touch.</div></div>
+        <div class="lf-actions">${stageBadge(account.stage)}${account.next_follow_up ? badge(`Follow-up ${formatDate(account.next_follow_up)}`) : ""}</div>
+      </div>
+      <div class="lf-card-body">
+        ${suppressed ? `<div class="lf-note lf-note--warning">${icon("alert", 15)}<span>A contact at this account is suppressed. Contacted-or-later stages are blocked until the suppression is removed.</span></div>` : ""}
+        <form class="lf-pipeline-form" id="stage-form">
+          ${formError()}
+          <div class="lf-row">
+            ${selectField({ name: "stage", label: "Stage", value: account.stage, options: STAGES.map((stage) => [stage, titleCase(stage)]) })}
+            ${textField({ name: "next_follow_up", label: "Next follow-up", value: followUp, type: "date" })}
+          </div>
+          ${textField({ name: "note", label: "Note", placeholder: "What happened, or what is next?" })}
+          <div class="lf-actions">
+            <button type="submit" class="lf-btn lf-btn--primary lf-btn--sm">${icon("up", 14)} Update stage</button>
+            <span class="lf-hint">${account.last_touch ? `Last touch ${esc(formatDate(account.last_touch))}` : "No touch recorded yet."}</span>
+          </div>
+        </form>
+      </div>
+    </section>`;
+}
+
+function noteForm() {
+  return `
+    <form class="lf-inline-form" id="note-form">
+      ${formError()}
+      <div class="lf-row">
+        ${textField({ name: "subject", label: "Subject", placeholder: "Call summary, next step…", required: true })}
+        ${textField({ name: "body", label: "Note", placeholder: "What was discussed?" })}
+      </div>
+      <div class="lf-actions">
+        <button type="submit" class="lf-btn lf-btn--primary lf-btn--sm">${icon("plus", 14)} Add note</button>
+        <button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" data-action="cancel-form">Cancel</button>
+      </div>
+    </form>`;
+}
+
+const ACTIVITY_TONES = {
+  stage_change: "accent",
+  follow_up: "warning",
+  pitch_draft: "success",
+  enrichment: "accent",
+  discovery: "success",
+};
+
+function activitiesCard(detail) {
+  const activities = detail.activities || [];
+  const items = activities.length ? `<div class="lf-activity-list">${activities.map((activity) => `
+    <article class="lf-activity-item">
+      <div class="lf-activity-head">
+        ${badge(titleCase(activity.type), ACTIVITY_TONES[activity.type] || "")}
+        <span>${esc(formatDate(activity.created_at))}</span>
+      </div>
+      <div class="lf-activity-subject">${esc(activity.subject || "Activity")}</div>
+      ${activity.body ? `<div class="lf-activity-body">${esc(truncate(activity.body, 280))}</div>` : ""}
+    </article>`).join("")}</div>` : emptyBlock("No activity yet", "Stage changes, enrichment, notes, and pitch drafts will appear here.");
+  return `
+    <section class="lf-card lf-detail-card" id="activities-card">
+      <div class="lf-card-head">
+        <div><div class="lf-card-title">${icon("info", 16)} Activity</div><div class="lf-card-desc">A local history of movement on this lead.</div></div>
+        <button type="button" class="lf-btn lf-btn--sm" data-action="add-note">${icon("plus", 14)} Add note</button>
+      </div>
+      <div class="lf-card-body">
+        ${state.openForm === "note" ? noteForm() : ""}
+        ${items}
+      </div>
+    </section>`;
+}
+
 function pitchCard(detail) {
   const pitches = detail.pitches || [];
   const latest = pitches[0] || null;
@@ -452,6 +527,8 @@ function detailView() {
         ${account.domain ? `<button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" data-action="suppress-domain">Suppress domain</button>` : ""}
       </div>
 
+      ${pipelineCard(state.detail)}
+
       <section class="lf-card lf-detail-card">
         <div class="lf-card-head"><div><div class="lf-card-title">${icon("info", 16)} Why this score</div><div class="lf-card-desc">Deterministic reasons stored with the lead.</div></div></div>
         <div class="lf-card-body">
@@ -466,6 +543,7 @@ function detailView() {
       ${pitchCard(state.detail)}
       ${jobsCard(state.detail)}
       ${campaignsCard(state.detail)}
+      ${activitiesCard(state.detail)}
     </div>`;
 }
 
@@ -735,6 +813,51 @@ async function actionCopy(button) {
   toast(copied ? "Copied to clipboard." : "Could not copy.", copied ? "success" : "danger");
 }
 
+async function submitStage(form) {
+  if (!state.selectedId) return;
+  const data = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  setBusy(button, true, "Saving.");
+  try {
+    await api(`/api/accounts/${encodeURIComponent(state.selectedId)}/stage`, {
+      method: "POST",
+      body: {
+        stage: data.get("stage"),
+        note: data.get("note"),
+        next_follow_up: data.get("next_follow_up") || "",
+      },
+    });
+    toast("Stage updated.", "success");
+    await reload();
+  } catch (error) {
+    setBusy(button, false);
+    showFormError(form, error.message);
+  }
+}
+
+async function submitNote(form) {
+  if (!state.selectedId) return;
+  const data = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+  setBusy(button, true, "Saving.");
+  try {
+    await api(`/api/accounts/${encodeURIComponent(state.selectedId)}/activities`, {
+      method: "POST",
+      body: {
+        type: "note",
+        subject: data.get("subject"),
+        body: data.get("body"),
+      },
+    });
+    state.openForm = null;
+    toast("Note added.", "success");
+    await reload();
+  } catch (error) {
+    setBusy(button, false);
+    showFormError(form, error.message);
+  }
+}
+
 async function submitPitch(form) {
   if (!state.selectedId) return;
   const data = new FormData(form);
@@ -785,6 +908,12 @@ function bind(root) {
       state.openForm = "signal";
       render();
       qs("#signal-form", root)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+    if (action === "add-note") {
+      state.openForm = "note";
+      render();
+      qs("#note-form", root)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
     if (action === "cancel-form") {
@@ -849,6 +978,14 @@ function bind(root) {
     if (form.id === "pitch-form") {
       event.preventDefault();
       await submitPitch(form);
+    }
+    if (form.id === "stage-form") {
+      event.preventDefault();
+      await submitStage(form);
+    }
+    if (form.id === "note-form") {
+      event.preventDefault();
+      await submitNote(form);
     }
   });
 

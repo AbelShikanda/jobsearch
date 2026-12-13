@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import api.accounts as accounts_api
+import api.activities as activities_api
 import api.contacts as contacts_api
 import api.discovery as discovery_api
 import api.pitches as pitches_api
@@ -222,6 +223,11 @@ API.add("POST", "/api/accounts/{id}/enrich", contacts_api.enrich)
 API.add("GET", "/api/accounts/{id}/pitches", pitches_api.list_pitches)
 API.add("POST", "/api/accounts/{id}/pitch", pitches_api.generate)
 API.add("GET", "/api/pitches/{id}", pitches_api.get_pitch)
+
+API.add("GET", "/api/accounts/{id}/activities", activities_api.list_activities)
+API.add("POST", "/api/accounts/{id}/activities", activities_api.create_note)
+API.add("POST", "/api/accounts/{id}/stage", activities_api.update_stage)
+API.add("POST", "/api/accounts/{id}/follow-up", activities_api.set_follow_up)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers
