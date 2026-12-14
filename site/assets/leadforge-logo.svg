@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="LeadForge">
+  <rect width="48" height="48" rx="12" fill="#111a24"/>
+  <g fill="none" stroke="#f5b942" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 37V19l14-9 14 9v18"/>
+    <path d="M17 37v-9l7-4.5 7 4.5v9"/>
+    <path d="M24 10v9"/>
+  </g>
+  <circle cx="24" cy="8" r="2.6" fill="#f5b942"/>
+</svg>
