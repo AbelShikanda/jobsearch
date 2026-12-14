@@ -1325,7 +1325,7 @@ def main() -> None:
         print(f"  Demo ICP   ->  {demo_icp['name']}")
     if app_update.get("startup_upgraded"):
         print(
-            f"  Upgrade    ->  {app_update.get('previous_version')} → "
+            f"  Upgrade    ->  {app_update.get('previous_version')} -> "
             f"{app_update.get('version')} "
             f"({app_update.get('notifications_created', 0)} notification(s))"
         )
