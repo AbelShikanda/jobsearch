@@ -1,6 +1,7 @@
 """Pitch draft API handlers. Drafts only; no channel sends here."""
 from __future__ import annotations
 
+import knowledge
 import pitching
 import settings_store
 from api.common import (
@@ -33,7 +34,7 @@ def list_pitches(ctx: RequestContext) -> dict:
     return {
         "ok": True,
         "pitches": pitching.latest_pitches(
-            ctx.conn, ctx.workspace_id, account["id"]
+            ctx.conn, ctx.workspace_id, account["id"], limit=1
         ),
     }
 
@@ -55,10 +56,22 @@ def generate(ctx: RequestContext) -> tuple[int, dict]:
         (account["id"], ctx.workspace_id),
     ).fetchall()
     settings = settings_store.load_settings()
+    workspace = ctx.conn.execute(
+        "SELECT sender_name, sender_email FROM workspaces WHERE id = ?",
+        (ctx.workspace_id,),
+    ).fetchone()
     sender = {
-        "name": settings.get("sender_name", ""),
-        "email": settings.get("sender_email", ""),
+        "name": (workspace["sender_name"] if workspace else "") or settings.get("sender_name", ""),
+        "email": (workspace["sender_email"] if workspace else "") or settings.get("sender_email", ""),
     }
+    account_text = " ".join(
+        str(account[field] or "")
+        for field in ("name", "category", "location", "description")
+        if field in account.keys()
+    )
+    evidence = knowledge.retrieval_context(
+        ctx.conn, ctx.workspace_id, account_text, max_chars=3000
+    )
     draft = pitching.generate_pitch(
         account=account,
         product=product,
@@ -66,6 +79,7 @@ def generate(ctx: RequestContext) -> tuple[int, dict]:
         sender=sender,
         style=style,
         settings=settings,
+        knowledge_context=evidence.get("context", ""),
     )
     campaign_id = optional_str(payload, "campaign_id", "", 100) or None
     if campaign_id:

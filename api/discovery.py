@@ -53,12 +53,16 @@ def discover_campaign(ctx: RequestContext) -> dict:
 
     settings = settings_store.load_settings()
     campaign = _campaign_dict(campaign_row)
+    settings, use_llm = discovery.resolve_llm_selection(
+        settings, campaign.get("providers") or []
+    )
     icp = _icp_dict(icp_row)
     outcome = discovery.discover_candidates(
         campaign=campaign,
         icp=icp,
         settings=settings,
         limit=limit,
+        use_llm=use_llm,
     )
     saved = discovery.upsert_candidates(
         ctx.conn,

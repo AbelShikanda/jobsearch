@@ -1,24 +1,46 @@
 # jobsearch → LeadForge
 
+**[View the LeadForge product showcase →](https://abelshikanda.github.io/jobsearch/)**
+
+[![Product showcase](https://img.shields.io/badge/product%20showcase-live-f5b83d?style=for-the-badge)](https://abelshikanda.github.io/jobsearch/)
+
 This repository is being transformed from a job-scraping pipeline into
-**LeadForge 2.0**, an AI-assisted customer acquisition and sales-intelligence
+**LeadForge 2.1**, an AI-assisted customer acquisition and sales-intelligence
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
-**LeadForge 2.0 Step 10 is complete:** the local application now covers workspace
-setup, discovery/CSV import, deterministic scoring, contacts/signals,
-suppression, draft-only pitches, lead detail, stage/follow-up/activity
-workflow, and a pipeline board. The legacy job-search dashboard remains
-available at `/legacy`; legacy APIs are preserved. The live OpenAI and provider
-checks remain opt-in because no keys are bundled. Add keys through Settings
-when you want to exercise live AI/search calls.
+The public link above is a static, client-facing product display published with
+GitHub Pages. The working application still runs locally with Python and SQLite.
+See [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) for the deployment workflow,
+first-time setup, and how future updates are published.
 
-- Leads workspace: `http://127.0.0.1:8000/`
-- Pipeline board: `http://127.0.0.1:8000/pipeline`
-- Workspace setup, discovery, import, and scoring: `http://127.0.0.1:8000/setup`
-- AI/provider settings: `http://127.0.0.1:8000/settings`
-- Legacy dashboard: `http://127.0.0.1:8000/legacy`
-- Final audit and release notes: [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md)
+**LeadForge 2.1 is complete:** one unified dashboard now covers workspace
+management, overview analytics, discovery campaigns with live research progress,
+server-side account search/filtering, saved views, knowledge upload and
+workspace-scoped retrieval, skills, products, ICPs, AI Intelligence, review and
+promotion, reports, and organised settings. Multiple unrelated workspaces keep
+their accounts, offerings, knowledge, ICPs, campaigns, reports, and AI context
+isolated. The legacy job-search dashboard remains reachable at `/legacy` for
+compatibility only; no unified navigation links to it. Live provider calls remain
+opt-in because no keys are bundled.
+
+- Unified dashboard: `http://127.0.0.1:8000/overview`
+- Discover Businesses: `http://127.0.0.1:8000/discover`
+- Accounts & Results: `http://127.0.0.1:8000/accounts`
+- Knowledge Base: `http://127.0.0.1:8000/knowledge`
+- AI Intelligence: `http://127.0.0.1:8000/intelligence`
+- Review & Processing: `http://127.0.0.1:8000/review`
+- Settings: `http://127.0.0.1:8000/settings`
+- AI providers: OpenAI, OpenCode pay-as-you-go, or OpenCode Go. In Settings →
+  AI Configuration, choose the preset, save an OpenCode Console key, and use
+  `deepseek-v4.1-flash` as the model. OpenCode base URLs are
+  `https://opencode.ai/inference/openai/v1` (pay-as-you-go) and
+  `https://opencode.ai/inference/go/openai/v1` (Go).
+- Legacy dashboard (compatibility only): `http://127.0.0.1:8000/legacy`
+- Public product showcase: <https://abelshikanda.github.io/jobsearch/>
+- GitHub Pages deployment guide: [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md)
+- 2.1 migration and audit notes: [`docs/LEADFORGE_2.1.md`](docs/LEADFORGE_2.1.md)
+- Previous final audit and release notes: [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md)
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
 - Step 2 notes: [`docs/LEADFORGE_STEP2.md`](docs/LEADFORGE_STEP2.md)
 - Step 3 notes: [`docs/LEADFORGE_STEP3.md`](docs/LEADFORGE_STEP3.md)

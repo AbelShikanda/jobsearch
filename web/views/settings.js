@@ -2,6 +2,7 @@
    discovery providers. No secret value is ever rendered into the DOM. */
 import { api } from "../lib/api.js";
 import { el, esc, icon, qs, setBusy, toast } from "../lib/dom.js";
+import { showConfirm } from "../lib/alert.js";
 import { formatNumber } from "../lib/format.js";
 
 const FALLBACK_KEYS = ["serper", "brightdata", "google_places", "csv"];
@@ -739,8 +740,9 @@ function bindForm(root, state) {
   });
 
   qs("#lf-reset-settings", root)?.addEventListener("click", async (event) => {
-    const confirmed = window.confirm(
+    const confirmed = await showConfirm(
       "Reset non-secret settings to their defaults? Secrets in .env are not changed.",
+      { title: "Reset settings", okLabel: "Reset settings", kind: "warning" },
     );
     if (!confirmed) return;
     const button = event.currentTarget;

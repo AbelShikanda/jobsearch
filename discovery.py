@@ -32,6 +32,33 @@ JUNK_TITLE_PARTS = (
     "top ", "best ", "list of", "directory", "companies in", "businesses in",
     "jobs in", "careers at", "wikipedia", "facebook", "linkedin",
 )
+AI_PROVIDERS = ("openai", "opencode", "opencode_go")
+
+
+def resolve_llm_selection(
+    settings: dict, providers: list[str] | None
+) -> tuple[dict, bool]:
+    """Resolve campaign provider checkboxes into an AI provider decision.
+
+    Returns ``(settings_for_llm, use_llm)``.  An empty provider list preserves
+    the old default (use the provider configured in Settings).  When both AI
+    options are selected, the configured provider wins instead of an arbitrary
+    checkbox order.  The single ``opencode`` option means "the OpenCode plan
+    configured in Settings" (pay-as-you-go or Go).
+    """
+    selected = [p for p in (providers or []) if p in AI_PROVIDERS]
+    if not providers:
+        return settings, True
+    if not selected:
+        return settings, False
+    if len(selected) > 1:
+        return settings, True
+    chosen = selected[0]
+    if chosen == "opencode" and settings.get("llm_provider") in (
+        "opencode", "opencode_go"
+    ):
+        chosen = settings["llm_provider"]
+    return {**settings, "llm_provider": chosen}, True
 
 
 @dataclass
@@ -136,7 +163,7 @@ def _candidate(values: dict, *, source: str, default_confidence: float = 0.4) ->
     )
 
 
-def candidates_from_llm(payload: dict) -> list[Candidate]:
+def candidates_from_llm(payload: dict, *, source: str = "openai") -> list[Candidate]:
     output: list[Candidate] = []
     for item in (payload or {}).get("businesses", []) or []:
         if not isinstance(item, dict):
@@ -151,7 +178,7 @@ def candidates_from_llm(payload: dict) -> list[Candidate]:
                 "confidence": item.get("confidence", 0.75),
                 "evidence_urls": item.get("evidence_urls", []),
             },
-            source="openai",
+            source=source,
             default_confidence=0.75,
         )
         if candidate:
@@ -187,11 +214,25 @@ def candidates_from_search(results: Iterable, *, category: str = "",
 
 def build_query(campaign: dict, icp: dict | None) -> tuple[str, str, str]:
     icp = icp or {}
+    config = campaign.get("config") or {}
+    if not isinstance(config, dict):
+        config = {}
     categories = icp.get("categories") or []
     locations = icp.get("locations") or []
-    category = categories[0] if categories else (icp.get("name") or campaign.get("name") or "")
-    location = locations[0] if locations else "Kenya"
+    category = (
+        normalization.strip_text(config.get("category"))
+        or (categories[0] if categories else "")
+        or (icp.get("name") or campaign.get("name") or "")
+    )
+    location = (
+        normalization.strip_text(config.get("location"))
+        or (locations[0] if locations else "")
+        or "Kenya"
+    )
     query = f"{category} companies in {location}".strip()
+    keywords = normalization.strip_text(config.get("keywords"), 300)
+    if keywords:
+        query = f"{query} {keywords}".strip()
     return query, category, location
 
 
@@ -203,14 +244,16 @@ def discover_candidates(
     limit: int = 10,
     client: LLMClient | None = None,
     search_fn: Callable | None = None,
+    use_llm: bool = True,
 ) -> DiscoveryOutcome:
-    """Find candidates using OpenAI first, then provider search."""
+    """Find candidates using the configured AI provider, then provider search."""
     limit = max(1, min(int(limit), 50))
     errors: list[dict] = []
     query, category, location = build_query(campaign, icp)
+    provider_label = str(settings.get("llm_provider") or "openai")
 
     client = client or LLMClient(settings=settings)
-    if client.available():
+    if use_llm and client.available():
         prompt = discovery_prompt(
             categories=(icp or {}).get("categories") or [category],
             locations=(icp or {}).get("locations") or [location],
@@ -224,37 +267,63 @@ def discover_candidates(
                 DISCOVERY_SCHEMA,
                 system=SYSTEM_JSON,
                 model=settings.get("discovery_model"),
-                max_tokens=1800,
+                max_tokens=int(settings.get("llm_max_tokens") or 8000),
+                temperature=float(settings.get("llm_temperature", 0.2)),
                 name="discovery",
             )
-            candidates = candidates_from_llm(result.data or {})
+            candidates = candidates_from_llm(
+                result.data or {}, source=provider_label
+            )
             if candidates:
-                return DiscoveryOutcome(candidates[:limit], errors, "openai")
+                return DiscoveryOutcome(
+                    candidates[:limit], errors, provider_label
+                )
             errors.append({
-                "provider": "openai",
+                "provider": provider_label,
                 "code": "NO_RESULTS",
-                "message": "OpenAI returned no usable businesses.",
+                "message": "The AI provider returned no usable businesses.",
             })
         except LLMError as exc:
             errors.append({
-                "provider": "openai",
+                "provider": provider_label,
                 "code": exc.code,
-                "message": normalization.strip_text(str(exc), 300),
+                "message": normalization.strip_text(str(exc), 500),
             })
-    else:
+    elif use_llm:
         errors.append({
-            "provider": "openai",
+            "provider": provider_label,
             "code": "LLM_NOT_CONFIGURED",
-            "message": "Add an OpenAI key to use AI discovery.",
+            "message": (
+                "No AI provider key is configured. Add an OpenAI or OpenCode "
+                "key in AI Configuration, or disable AI research."
+            ),
         })
 
     providers = campaign.get("providers") or settings.get("fallback_chain") or []
+    search_providers = [
+        provider for provider in providers
+        if provider not in ("openai", "opencode", "opencode_go")
+    ]
     search_fn = search_fn or search_web
+    if not search_providers:
+        # When AI research was explicitly selected, an empty web-search list
+        # is a valid configuration, not an extra failure.  Reporting it as an
+        # error obscures the real AI provider reason.
+        if not use_llm:
+            errors.append({
+                "provider": "web_search",
+                "code": "NO_SEARCH_PROVIDERS",
+                "message": (
+                    "No research source was selected. Choose an AI provider "
+                    "or a web-search provider in Discover Businesses."
+                ),
+            })
+        return DiscoveryOutcome([], errors, "none")
     try:
         response = search_fn(
             query,
             limit=max(8, limit * 2),
-            providers=providers,
+            providers=search_providers,
             settings=settings,
         )
         errors.extend(getattr(response, "errors", []) or [])
@@ -399,7 +468,7 @@ def upsert_candidates(
                     (campaign_id, account_id, now),
                 )
 
-        if campaign_id:
+        if created or existing or skipped:
             database.record_activity(
                 conn,
                 workspace_id,

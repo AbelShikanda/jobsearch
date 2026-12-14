@@ -104,6 +104,7 @@ def score_account(
     job_scores: list | None = None,
     settings: dict | None = None,
     now: datetime | None = None,
+    capability_matches: dict | None = None,
 ) -> dict:
     """Return fit/intent/lead scores and human-readable reasons."""
     account = _row_to_dict(account)
@@ -165,6 +166,18 @@ def score_account(
         if confidence > 0:
             fit += round(confidence * 10)
             reasons.append(f"Discovery confidence: {confidence:.2f}")
+
+        if capability_matches:
+            matched_skills = capability_matches.get("skills") or []
+            matched_products = capability_matches.get("products") or []
+            if matched_skills or matched_products:
+                fit += min(10, (len(matched_skills) + len(matched_products)) * 2)
+                names = [item.get("name", "") for item in
+                         (matched_skills + matched_products)[:3] if item.get("name")]
+                if names:
+                    reasons.append(
+                        "Capability match: " + ", ".join(names)
+                    )
 
         # Intent: documented signals first, then linked legacy job evidence.
         signal_cap = 70

@@ -117,8 +117,11 @@ def require_workspace_entity(
     ctx: RequestContext, table: str, entity_id: str
 ) -> sqlite3.Row:
     """Fetch a tenant-owned row and enforce workspace ownership."""
-    allowed_tables = {"accounts", "contacts", "signals", "activities",
-                      "products", "icps", "campaigns", "suppressions"}
+    allowed_tables = {
+        "accounts", "contacts", "signals", "activities", "products", "icps",
+        "campaigns", "suppressions", "skills", "workspace_documents",
+        "research_jobs", "review_queue", "saved_views", "notifications",
+    }
     if table not in allowed_tables:
         raise ApiError(500, "INVALID_ENTITY", "Unsupported entity")
     if ctx.conn is None:

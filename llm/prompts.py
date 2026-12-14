@@ -192,6 +192,7 @@ def pitch_prompt(
     product: dict | None,
     signals: list[dict] | None,
     sender: dict | None,
+    knowledge_context: str = "",
 ) -> str:
     style_text = (
         "a direct product offer for an existing product or service"
@@ -211,6 +212,8 @@ def pitch_prompt(
         f"Business: {json.dumps(account, ensure_ascii=False)}\n"
         f"Product/service: {json.dumps(product or {}, ensure_ascii=False)}\n"
         f"Documented signals: {json.dumps(signals or [], ensure_ascii=False)}\n"
-        f"Sender: {json.dumps(sender or {}, ensure_ascii=False)}\n\n"
+        f"Sender: {json.dumps(sender or {}, ensure_ascii=False)}\n"
+        f"Workspace evidence (only use claims supported here): "
+        f"{knowledge_context or 'No relevant workspace evidence was retrieved.'}\n\n"
         "Return the JSON object described by the schema."
     )

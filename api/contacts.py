@@ -18,6 +18,58 @@ from api.common import (
 )
 
 
+def list_all_contacts(ctx: RequestContext) -> dict:
+    """Workspace-wide contact directory with server-side pagination."""
+    workspace_id = resolve_workspace(ctx)
+    query = normalization.strip_text(ctx.query_one("q"), 120)
+    account_id = normalization.strip_text(ctx.query_one("account_id"), 100)
+    status = normalization.strip_text(ctx.query_one("email_status"), 30)
+    clauses = ["c.workspace_id = ?"]
+    values: list = [workspace_id]
+    if query:
+        clauses.append("(c.name LIKE ? OR c.email LIKE ? OR c.role LIKE ? "
+                       "OR a.name LIKE ?)")
+        like = f"%{query}%"
+        values.extend([like, like, like, like])
+    if account_id:
+        clauses.append("c.account_id = ?")
+        values.append(account_id)
+    if status:
+        clauses.append("c.email_status = ?")
+        values.append(status)
+    try:
+        page_size = int(ctx.query_one("page_size", "50"))
+    except ValueError:
+        page_size = 50
+    page_size = 50 if page_size not in (25, 50, 100) else page_size
+    try:
+        page = max(1, int(ctx.query_one("page", "1")))
+    except ValueError:
+        page = 1
+    where = " AND ".join(clauses)
+    total = ctx.conn.execute(
+        f"SELECT COUNT(*) FROM contacts c JOIN accounts a ON a.id = c.account_id "
+        f"WHERE {where}", values,
+    ).fetchone()[0]
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    page = min(page, total_pages)
+    rows = ctx.conn.execute(
+        "SELECT c.*, a.name AS account_name, a.domain AS account_domain, "
+        "a.stage AS account_stage FROM contacts c "
+        "JOIN accounts a ON a.id = c.account_id "
+        f"WHERE {where} ORDER BY c.created_at DESC LIMIT ? OFFSET ?",
+        [*values, page_size, (page - 1) * page_size],
+    ).fetchall()
+    return {
+        "ok": True,
+        "contacts": [_contact_payload(ctx, row) for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+    }
+
+
 def _contact_payload(ctx: RequestContext, row) -> dict:
     data = dict(row)
     match = enrichment.suppression_match(
@@ -129,6 +181,12 @@ def create_contact(ctx: RequestContext) -> tuple[int, dict]:
     row = ctx.conn.execute(
         "SELECT * FROM contacts WHERE id = ?", (contact_id,)
     ).fetchone()
+    database.record_activity(
+        ctx.conn, ctx.workspace_id, "contact_added",
+        account_id=account["id"], contact_id=contact_id,
+        subject=f"Contact added: {name or email or role or 'Unnamed contact'}",
+        metadata={"email_status": row["email_status"] if row else "unknown"},
+    )
     return 201, {"ok": True, "contact": _contact_payload(ctx, row)}
 
 
@@ -260,6 +318,13 @@ def create_signal(ctx: RequestContext) -> tuple[int, dict]:
         ),
     )
     row = ctx.conn.execute("SELECT * FROM signals WHERE id = ?", (signal_id,)).fetchone()
+    database.record_activity(
+        ctx.conn, ctx.workspace_id, "signal_added",
+        account_id=account["id"],
+        subject=f"Signal detected: {signal['signal_type']}",
+        body=signal["description"][:500],
+        metadata={"signal_id": signal_id, "confidence": signal["confidence"]},
+    )
     return 201, {"ok": True, "signal": dict(row), "existing": False}
 
 

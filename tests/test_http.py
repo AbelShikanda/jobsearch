@@ -269,8 +269,9 @@ class HttpTests(unittest.TestCase):
 
         with mock.patch.dict(
             os.environ,
-            {"OPENAI_API_KEY": ""},
-        ), mock.patch.object(config, "OPENAI_API_KEY", None):
+            {"OPENAI_API_KEY": "", "OPENCODE_API_KEY": ""},
+        ), mock.patch.object(config, "OPENAI_API_KEY", None), \
+                mock.patch.object(config, "OPENCODE_API_KEY", None):
             status, _, text = self.request(
                 f"/api/accounts/{account_id}/pitch",
                 method="POST",
@@ -315,12 +316,14 @@ class HttpTests(unittest.TestCase):
             os.environ,
             {
                 "OPENAI_API_KEY": "",
+                "OPENCODE_API_KEY": "",
                 "SERPER_API_KEY": "",
                 "BRIGHTDATA_API_KEY": "",
                 "BRIGHTDATA_ZONE": "",
                 "GOOGLE_PLACES_API_KEY": "",
             },
-        ), mock.patch.object(config, "OPENAI_API_KEY", None):
+        ), mock.patch.object(config, "OPENAI_API_KEY", None), \
+                mock.patch.object(config, "OPENCODE_API_KEY", None):
             status, _, text = self.request(
                 f"/api/campaigns/{campaign_id}/discover",
                 method="POST",

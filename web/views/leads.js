@@ -2,6 +2,7 @@
 
 import { api } from "../lib/api.js";
 import { esc, icon, qs, setBusy, toast } from "../lib/dom.js";
+import { showConfirm } from "../lib/alert.js";
 import { formatDate, formatNumber, titleCase, truncate } from "../lib/format.js";
 
 const STAGES = [
@@ -639,7 +640,10 @@ async function actionScore(button) {
 async function actionEnrich(button) {
   const id = state.selectedId;
   if (!id) return;
-  if (!window.confirm("Run enrichment? This may call your configured AI and search providers.")) return;
+  const confirmed = await showConfirm("Run enrichment? This may call your configured AI and search providers.", {
+    title: "Run enrichment", okLabel: "Run enrichment",
+  });
+  if (!confirmed) return;
   setBusy(button, true, "Enriching.");
   try {
     const result = await api(`/api/accounts/${encodeURIComponent(id)}/enrich`, {
@@ -666,7 +670,10 @@ async function actionSuppress(button, domainOverride = "") {
     toast("This account has no domain to suppress.", "warning");
     return;
   }
-  if (!window.confirm(`Suppress ${domain}? Outreach to every contact at this domain will be flagged.`)) return;
+  const confirmed = await showConfirm(`Suppress ${domain}? Outreach to every contact at this domain will be flagged.`, {
+    title: "Suppress domain", okLabel: "Suppress",
+  });
+  if (!confirmed) return;
   setBusy(button, true, "Saving.");
   try {
     await api("/api/suppressions", {
@@ -698,7 +705,10 @@ async function actionPrimary(button) {
 }
 
 async function actionDelete(button, endpoint, message) {
-  if (!window.confirm(message)) return;
+  const confirmed = await showConfirm(message, {
+    title: "Confirm delete", okLabel: "Delete", kind: "danger",
+  });
+  if (!confirmed) return;
   setBusy(button, true, "Deleting.");
   try {
     await api(endpoint, { method: "DELETE" });
@@ -713,7 +723,10 @@ async function actionDelete(button, endpoint, message) {
 async function actionSuppressContact(button) {
   const contact = state.detail?.contacts?.find((item) => item.id === button.dataset.id);
   if (!contact?.email) return;
-  if (!window.confirm(`Suppress ${contact.email}?`)) return;
+  const confirmed = await showConfirm(`Suppress ${contact.email}?`, {
+    title: "Suppress contact", okLabel: "Suppress",
+  });
+  if (!confirmed) return;
   setBusy(button, true, "Saving.");
   try {
     await api("/api/suppressions", {

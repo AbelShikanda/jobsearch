@@ -8,6 +8,7 @@ import random
 import re
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -19,6 +20,8 @@ import settings_store
 
 log = logging.getLogger("leadforge.llm")
 _usage_lock = threading.Lock()
+_request_lock = threading.Lock()
+_request_times: list[float] = []
 
 
 class LLMError(Exception):
@@ -49,6 +52,10 @@ class LLMTimeoutError(LLMError):
 class LLMResponseError(LLMError):
     code = "LLM_BAD_RESPONSE"
     status = 502
+
+
+class LLMTokenLimitError(LLMResponseError):
+    code = "LLM_TOKEN_LIMIT"
 
 
 @dataclass
@@ -154,22 +161,48 @@ class LLMClient:
             if settings is not None
             else settings_store.load_settings()
         )
-        env_key = os.getenv("OPENAI_API_KEY") or getattr(config, "OPENAI_API_KEY", None)
+        self.provider = (self.settings.get("llm_provider") or "openai").lower()
+        if self.provider in ("opencode", "opencode_go"):
+            env_key = os.getenv("OPENCODE_API_KEY") or getattr(
+                config, "OPENCODE_API_KEY", None
+            )
+            if self.provider == "opencode_go":
+                default_base_url = self.settings.get(
+                    "opencode_go_base_url",
+                    "https://opencode.ai/inference/go/openai/v1",
+                )
+            else:
+                default_base_url = self.settings.get(
+                    "opencode_base_url", "https://opencode.ai/inference/openai/v1"
+                )
+        else:
+            env_key = os.getenv("OPENAI_API_KEY") or getattr(
+                config, "OPENAI_API_KEY", None
+            )
+            default_base_url = self.settings["openai_base_url"]
         self.api_key = api_key if api_key is not None else env_key
-        self.base_url = (base_url or self.settings["openai_base_url"]).rstrip("/")
+        self.base_url = (base_url or default_base_url).rstrip("/")
         self.timeout = int(self.settings["llm_timeout_seconds"])
         self.retries = int(self.settings["llm_max_retries"])
         self.session = session or requests.Session()
+        # OpenCode Go requires a stable conversation/session id so its gateway
+        # can route requests and reuse prompt cache.  One LLMClient instance is
+        # one logical operation, so a generated id is stable across retries.
+        self.session_id = f"ses_{uuid.uuid4().hex}"
         self.last_result: LLMResult | None = None
 
     def available(self) -> bool:
         return bool(self.api_key and self.base_url)
 
     def _headers(self) -> dict:
-        return {
+        headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
+            "User-Agent": f"LeadForge/{getattr(config, 'APP_VERSION', '2.1.0')}",
         }
+        if "opencode.ai/inference" in self.base_url:
+            headers["x-opencode-session"] = self.session_id
+        return headers
 
     def complete(
         self,
@@ -206,11 +239,32 @@ class LLMClient:
         )
         try:
             choice = data["choices"][0]
-            text = choice["message"]["content"]
-        except (KeyError, IndexError, TypeError):
-            raise LLMResponseError("OpenAI returned an unexpected response shape") from None
+            message = choice.get("message") or {}
+            text = message.get("content")
+        except (KeyError, IndexError, TypeError, AttributeError):
+            raise LLMResponseError(
+                "The AI provider returned an unexpected response shape"
+            ) from None
         if not isinstance(text, str) or not text.strip():
-            raise LLMResponseError("OpenAI returned an empty response")
+            finish_reason = str(choice.get("finish_reason") or "unknown")
+            reasoning = message.get("reasoning_content") or message.get("reasoning")
+            if finish_reason == "length":
+                raise LLMTokenLimitError(
+                    "The AI provider returned no text because the response hit "
+                    "the max_tokens limit. Increase Maximum tokens in AI "
+                    "Configuration (reasoning models often need 4000-12000; "
+                    "LeadForge defaults to 8000)."
+                )
+            if reasoning:
+                raise LLMResponseError(
+                    "The AI provider returned reasoning but no final text "
+                    f"(finish_reason={finish_reason}). Increase Maximum tokens "
+                    "or choose a non-reasoning model."
+                )
+            raise LLMResponseError(
+                "The AI provider returned an empty response "
+                f"(finish_reason={finish_reason})."
+            )
 
         usage = data.get("usage") or {}
         result = LLMResult(
@@ -253,6 +307,10 @@ class LLMClient:
             )
             parsed = _extract_json(result.text)
             validate_structured(parsed, schema)
+        except LLMTokenLimitError:
+            # Retrying with JSON mode would spend the same reasoning budget
+            # again and still truncate.  Surface the actionable error.
+            raise
         except LLMResponseError as first_error:
             # Some compatible gateways and older models do not support
             # json_schema.  Retry once with JSON mode and an explicit schema.
@@ -298,7 +356,9 @@ class LLMClient:
         result = self.complete(
             "Reply with the single word OK.",
             model=model or self.settings["discovery_model"],
-            max_tokens=8,
+            # Reasoning models can spend many tokens before emitting final text.
+            # 8 tokens produced false-negative connection tests on DeepSeek.
+            max_tokens=256,
             temperature=0,
         )
         return {
@@ -317,6 +377,7 @@ class LLMClient:
         last_error: LLMError | None = None
 
         for attempt in range(1, attempts_allowed + 1):
+            self._throttle()
             started = time.monotonic()
             try:
                 response = self.session.post(
@@ -408,6 +469,30 @@ class LLMClient:
         if last_error:
             raise last_error
         raise LLMUnavailable("OpenAI request failed")
+
+    def _throttle(self) -> None:
+        """Apply the optional per-process request limit from settings.
+
+        A value of 0 disables throttling.  The limiter is intentionally simple:
+        it smooths bursts for a local single-user server and never changes the
+        bounded retry behaviour.
+        """
+        try:
+            limit = int(self.settings.get("llm_requests_per_minute", 0) or 0)
+        except (TypeError, ValueError):
+            limit = 0
+        if limit <= 0:
+            return
+        with _request_lock:
+            now = time.monotonic()
+            cutoff = now - 60.0
+            while _request_times and _request_times[0] < cutoff:
+                _request_times.pop(0)
+            if len(_request_times) >= limit:
+                wait = max(0.0, 60.0 - (now - _request_times[0]))
+                if wait > 0:
+                    time.sleep(min(wait, 60.0))
+            _request_times.append(time.monotonic())
 
     @staticmethod
     def _backoff(attempt: int) -> float:

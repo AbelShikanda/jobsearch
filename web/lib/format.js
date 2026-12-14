@@ -10,8 +10,21 @@ export function formatDate(value, options = {}) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+  const hasOptions = options && Object.keys(options).length > 0;
+  let preference = "";
+  try {
+    preference = hasOptions ? "" : (window.localStorage.getItem("lf-date-format") || "");
+  } catch (error) {
+    preference = "";
+  }
+  if (preference === "iso" && !hasOptions) {
+    return date.toISOString().slice(0, 10);
+  }
+  if (preference === "relative" && !hasOptions) {
+    return relativeTime(value);
+  }
   return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
+    dateStyle: preference === "locale_long" ? "long" : "medium",
     ...options,
   }).format(date);
 }

@@ -23,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 SECRET_ENV = {
     "openai_api_key": "OPENAI_API_KEY",
+    "opencode_api_key": "OPENCODE_API_KEY",
     "serper_api_key": "SERPER_API_KEY",
     "brightdata_api_key": "BRIGHTDATA_API_KEY",
     "brightdata_zone": "BRIGHTDATA_ZONE",
@@ -35,11 +36,16 @@ SECRET_KEYS = tuple(SECRET_ENV)
 DEFAULTS = {
     "llm_provider": "openai",
     "openai_base_url": "https://api.openai.com/v1",
+    "opencode_base_url": "https://opencode.ai/inference/openai/v1",
+    "opencode_go_base_url": "https://opencode.ai/inference/go/openai/v1",
     "discovery_model": "gpt-4o",
     "pitch_model": "gpt-4o-mini",
     "enrichment_model": "gpt-4o-mini",
-    "llm_timeout_seconds": 30,
+    "llm_timeout_seconds": 120,
     "llm_max_retries": 2,
+    "llm_temperature": 0.3,
+    "llm_max_tokens": 8000,
+    "llm_requests_per_minute": 0,
     "discovery_provider": "openai",
     "fallback_chain": ["serper", "brightdata", "google_places", "csv"],
     "enrichment_concurrency": 4,
@@ -58,14 +64,33 @@ DEFAULTS = {
     "signal_freshness_days": 90,
     "sender_name": "",
     "sender_email": "",
+    "email_signature": "",
+    "default_outreach_tone": "concise",
     "draft_only": True,
     "suppression_check": True,
+    "theme": "midnight",
+    "date_range": "30d",
+    "date_format": "locale_short",
+    "currency": "KES",
+    "timezone": "Africa/Nairobi",
+    "default_workspace_id": "",
+    "data_retention_days": 365,
+    "daily_send_limit": 50,
+    "notify_campaign_complete": True,
+    "notify_research_failure": True,
+    "notify_new_qualified": True,
+    "notify_follow_up": True,
 }
+
+THEMES = ("midnight", "ivory", "signal")
+DATE_RANGES = ("7d", "30d", "90d", "12m", "custom")
 
 ALLOWED_PROVIDERS = ("openai", "serper", "brightdata", "google_places", "csv")
 
 PROVIDER_LABELS = {
     "openai": "OpenAI",
+    "opencode": "OpenCode (pay-as-you-go)",
+    "opencode_go": "OpenCode Go (subscription)",
     "serper": "Serper",
     "brightdata": "Bright Data",
     "google_places": "Google Places",
@@ -215,21 +240,26 @@ def coerce_settings(values: dict, *, strict: bool = False) -> dict:
         value = values[key]
         if key == "llm_provider":
             out[key] = _as_text(value, key, max_len=40, allow_empty=False).lower()
-            if out[key] not in ("openai",):
+            if out[key] not in ("openai", "opencode", "opencode_go"):
                 raise SettingsError(
-                    "llm_provider must be 'openai' in this release", {"field": key}
+                    "llm_provider must be 'openai', 'opencode', or 'opencode_go'",
+                    {"field": key},
                 )
-        elif key == "openai_base_url":
+        elif key in ("openai_base_url", "opencode_base_url",
+                     "opencode_go_base_url"):
             out[key] = _validate_url(value, key)
         elif key in ("discovery_model", "pitch_model", "enrichment_model"):
             out[key] = _as_text(value, key, max_len=100, allow_empty=False)
         elif key in ("llm_timeout_seconds", "llm_max_retries", "enrichment_concurrency",
+                     "llm_max_tokens", "llm_requests_per_minute",
                      "qualification_threshold", "signal_weight_hiring",
                      "signal_weight_expansion", "signal_weight_technology",
                      "signal_weight_news", "signal_freshness_days"):
             limits = {
-                "llm_timeout_seconds": (1, 180),
+                "llm_timeout_seconds": (1, 300),
                 "llm_max_retries": (0, 5),
+                "llm_max_tokens": (256, 32000),
+                "llm_requests_per_minute": (0, 600),
                 "enrichment_concurrency": (1, 16),
                 "qualification_threshold": (0, 100),
                 "signal_weight_hiring": (0, 100),
@@ -239,7 +269,7 @@ def coerce_settings(values: dict, *, strict: bool = False) -> dict:
                 "signal_freshness_days": (1, 3650),
             }[key]
             out[key] = _as_int(value, key, *limits)
-        elif key in ("fit_weight", "intent_weight"):
+        elif key in ("fit_weight", "intent_weight", "llm_temperature"):
             out[key] = _as_float(value, key, 0.0, 1.0)
         elif key == "discovery_provider":
             out[key] = _as_text(value, key, max_len=40, allow_empty=False).lower()
@@ -260,6 +290,35 @@ def coerce_settings(values: dict, *, strict: bool = False) -> dict:
             out[key] = _as_text(value, key, max_len=120)
         elif key in ("sender_email",):
             out[key] = _validate_email(value, key)
+        elif key == "email_signature":
+            out[key] = _as_text(value, key, max_len=2000)
+        elif key == "theme":
+            out[key] = _as_text(value, key, max_len=20, allow_empty=False).lower()
+            if out[key] not in THEMES:
+                raise SettingsError(
+                    "theme must be one of: " + ", ".join(THEMES), {"field": key}
+                )
+        elif key == "date_range":
+            out[key] = _as_text(value, key, max_len=20, allow_empty=False).lower()
+            if out[key] not in DATE_RANGES:
+                raise SettingsError(
+                    "date_range must be one of: " + ", ".join(DATE_RANGES),
+                    {"field": key},
+                )
+        elif key == "date_format":
+            out[key] = _as_text(value, key, max_len=30, allow_empty=False)
+            if out[key] not in ("iso", "locale_short", "locale_long", "relative"):
+                raise SettingsError(
+                    "date_format must be iso, locale_short, locale_long, or relative",
+                    {"field": key},
+                )
+        elif key == "default_outreach_tone":
+            out[key] = _as_text(value, key, max_len=40, allow_empty=False)
+        elif key in ("currency", "timezone", "default_workspace_id"):
+            out[key] = _as_text(value, key, max_len=100)
+        elif key in ("data_retention_days", "daily_send_limit"):
+            low, high = (1, 3650) if key == "data_retention_days" else (1, 1000)
+            out[key] = _as_int(value, key, low, high)
         elif isinstance(DEFAULTS[key], bool):
             out[key] = _as_bool(value, key)
         elif isinstance(DEFAULTS[key], int):
@@ -398,6 +457,7 @@ def _secret_public(env_name: str) -> dict:
 
 def provider_statuses() -> dict:
     openai = _secret_public("OPENAI_API_KEY")
+    opencode = _secret_public("OPENCODE_API_KEY")
     serper = _secret_public("SERPER_API_KEY")
     brightdata_key = _secret_public("BRIGHTDATA_API_KEY")
     brightdata_zone = _secret_public("BRIGHTDATA_ZONE")
@@ -408,6 +468,16 @@ def provider_statuses() -> dict:
             "label": PROVIDER_LABELS["openai"],
             "configured": openai["configured"],
             "source": "env" if openai["configured"] else None,
+        },
+        "opencode": {
+            "label": PROVIDER_LABELS["opencode"],
+            "configured": opencode["configured"],
+            "source": "env" if opencode["configured"] else None,
+        },
+        "opencode_go": {
+            "label": PROVIDER_LABELS["opencode_go"],
+            "configured": opencode["configured"],
+            "source": "env" if opencode["configured"] else None,
         },
         "serper": {
             "label": PROVIDER_LABELS["serper"],
@@ -443,7 +513,7 @@ def public_settings(path: str | Path | None = None,
         "meta": {
             "settings_path": str(settings_path(path)),
             "env_path": str(env_path(env_path_override)),
-            "provider": "openai",
+            "provider": settings.get("llm_provider", "openai"),
             "version": config.APP_VERSION,
         },
     }
@@ -525,12 +595,19 @@ def reset_settings(path: str | Path | None = None,
 def apply_to_config(settings: dict | None = None) -> dict:
     settings = settings or load_settings()
     config.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY") or None
+    config.OPENCODE_API_KEY = os.getenv("OPENCODE_API_KEY") or None
     config.OPENAI_BASE_URL = settings["openai_base_url"]
+    config.OPENCODE_BASE_URL = settings["opencode_base_url"]
+    config.OPENCODE_GO_BASE_URL = settings["opencode_go_base_url"]
+    config.LLM_PROVIDER = settings["llm_provider"]
     config.OPENAI_DISCOVERY_MODEL = settings["discovery_model"]
     config.OPENAI_PITCH_MODEL = settings["pitch_model"]
     config.OPENAI_ENRICHMENT_MODEL = settings["enrichment_model"]
     config.LLM_TIMEOUT_SECONDS = settings["llm_timeout_seconds"]
     config.LLM_MAX_RETRIES = settings["llm_max_retries"]
+    config.LLM_TEMPERATURE = settings["llm_temperature"]
+    config.LLM_MAX_TOKENS = settings["llm_max_tokens"]
+    config.LLM_REQUESTS_PER_MINUTE = settings["llm_requests_per_minute"]
     config.ENRICHMENT_CONCURRENCY = settings["enrichment_concurrency"]
     config.LEADFORGE_QUALIFY_THRESHOLD = settings["qualification_threshold"]
     config.FIT_WEIGHT = settings["fit_weight"]

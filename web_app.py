@@ -38,14 +38,25 @@ import api.accounts as accounts_api
 import api.activities as activities_api
 import api.contacts as contacts_api
 import api.discovery as discovery_api
+import api.intelligence as intelligence_api
+import api.knowledge as knowledge_api
+import api.notifications as notifications_api
+import api.overview as overview_api
 import api.pitches as pitches_api
+import api.search as search_api
 import api.settings as settings_api
 import api.setup as setup_api
+import api.skills as skills_api
+import api.system as system_api
 import api.workspaces as workspaces_api
 import config
 import database
+import migrations
+import pitching
+import server_control
 import settings_store
 import storage
+import workspaces
 from api.common import RequestContext
 from api.router import Router
 
@@ -138,55 +149,90 @@ FLAGS_SCHEMA = [
     ]},
 ]
 
+APP_ROUTES = {
+    "/", "/overview", "/dashboard", "/app",
+    "/campaigns", "/discover", "/accounts", "/pipeline", "/contacts",
+    "/products", "/skills", "/knowledge", "/icps", "/workspaces",
+    "/intelligence", "/sources", "/review", "/scoring",
+    "/reports", "/settings", "/help", "/setup",
+    "/leadforge.html", "/pipeline.html", "/settings.html", "/setup.html",
+}
+
 STATIC_FILES = {
-    "/": ("leadforge.html", "text/html; charset=utf-8"),
-    "/index.html": ("index.html", "text/html; charset=utf-8"),
-    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
 }
 
 NEW_STATIC = {
-    "/accounts": ("leadforge.html", "text/html; charset=utf-8"),
-    "/leadforge.html": ("leadforge.html", "text/html; charset=utf-8"),
     "/leadforge.js": ("leadforge.js", "text/javascript; charset=utf-8"),
     "/leads.css": ("leads.css", "text/css; charset=utf-8"),
-    "/pipeline": ("pipeline.html", "text/html; charset=utf-8"),
-    "/pipeline.html": ("pipeline.html", "text/html; charset=utf-8"),
     "/pipeline.js": ("pipeline.js", "text/javascript; charset=utf-8"),
     "/pipeline.css": ("pipeline.css", "text/css; charset=utf-8"),
-    "/legacy": ("index.html", "text/html; charset=utf-8"),
-    "/legacy.html": ("index.html", "text/html; charset=utf-8"),
-    "/settings": ("settings.html", "text/html; charset=utf-8"),
-    "/settings.html": ("settings.html", "text/html; charset=utf-8"),
     "/settings.js": ("settings.js", "text/javascript; charset=utf-8"),
     "/theme-boot.js": ("theme-boot.js", "text/javascript; charset=utf-8"),
     "/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
     "/components.css": ("components.css", "text/css; charset=utf-8"),
-    "/setup": ("setup.html", "text/html; charset=utf-8"),
-    "/setup.html": ("setup.html", "text/html; charset=utf-8"),
     "/setup.js": ("setup.js", "text/javascript; charset=utf-8"),
     "/setup.css": ("setup.css", "text/css; charset=utf-8"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/unified.js": ("unified-app.js", "text/javascript; charset=utf-8"),
+    "/legacy": ("index.html", "text/html; charset=utf-8"),
+    "/legacy.html": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/favicon.svg": ("assets/favicon.svg", "image/svg+xml"),
 }
 
+APP_SHELL = ("app.html", "text/html; charset=utf-8")
 NEW_STATIC_PREFIXES = ("/lib/", "/views/", "/assets/")
 ALLOWED_STATIC_SUFFIXES = {
     ".html", ".js", ".css", ".svg", ".png", ".jpg", ".jpeg", ".webp",
     ".ico", ".woff", ".woff2", ".json",
 }
-MAX_BODY_BYTES = 2 * 1024 * 1024
+MAX_BODY_BYTES = 12 * 1024 * 1024
 
 API = Router()
 API.add("GET", "/api/settings/global", settings_api.get_global)
 API.add("POST", "/api/settings/global", settings_api.post_global)
 API.add("POST", "/api/settings/llm/test", settings_api.test_llm)
+API.add("POST", "/api/settings/provider/test", settings_api.test_provider)
+
+API.add("GET", "/api/overview", overview_api.get_overview)
+API.add("GET", "/api/search", search_api.global_search)
+
 API.add("GET", "/api/workspaces", workspaces_api.list_workspaces)
+API.add("POST", "/api/workspaces", workspaces_api.create_workspace)
+API.add("POST", "/api/workspaces/switch", workspaces_api.switch_workspace)
+API.add("POST", "/api/workspaces/{id}/switch", workspaces_api.switch_workspace)
+API.add("GET", "/api/workspaces/{id}", workspaces_api.get_workspace)
+API.add("PUT", "/api/workspaces/{id}", workspaces_api.update_workspace)
+API.add("DELETE", "/api/workspaces/{id}", workspaces_api.archive_workspace)
+API.add("POST", "/api/workspaces/{id}/archive", workspaces_api.archive_workspace)
+API.add("POST", "/api/workspaces/{id}/restore", workspaces_api.restore_workspace)
+API.add("POST", "/api/workspaces/{id}/unarchive", workspaces_api.restore_workspace)
+API.add("GET", "/api/workspaces/{id}/stats", workspaces_api.overview_stats)
 
 API.add("GET", "/api/products", setup_api.list_products)
 API.add("POST", "/api/products", setup_api.create_product)
 API.add("GET", "/api/products/{id}", setup_api.get_product)
 API.add("PUT", "/api/products/{id}", setup_api.update_product)
 API.add("DELETE", "/api/products/{id}", setup_api.archive_product)
+
+API.add("GET", "/api/skills", skills_api.list_skills)
+API.add("POST", "/api/skills", skills_api.create_skill)
+API.add("GET", "/api/skills/{id}", skills_api.get_skill)
+API.add("PUT", "/api/skills/{id}", skills_api.update_skill)
+API.add("DELETE", "/api/skills/{id}", skills_api.delete_skill)
+
+API.add("GET", "/api/knowledge/search", knowledge_api.search_documents)
+API.add("GET", "/api/knowledge/capabilities", knowledge_api.capabilities)
+API.add("GET", "/api/knowledge", knowledge_api.list_documents)
+API.add("POST", "/api/knowledge", knowledge_api.upload_document)
+API.add("POST", "/api/knowledge/upload", knowledge_api.upload_document)
+API.add("GET", "/api/knowledge/{id}", knowledge_api.get_document)
+API.add("PUT", "/api/knowledge/{id}", knowledge_api.update_document)
+API.add("DELETE", "/api/knowledge/{id}", knowledge_api.delete_document)
+API.add("POST", "/api/knowledge/{id}/reprocess", knowledge_api.reprocess_document)
+API.add("POST", "/api/knowledge/{id}/process", knowledge_api.reprocess_document)
 
 API.add("GET", "/api/icps", setup_api.list_icps)
 API.add("POST", "/api/icps", setup_api.create_icp)
@@ -199,14 +245,48 @@ API.add("POST", "/api/campaigns", setup_api.create_campaign)
 API.add("GET", "/api/campaigns/{id}", setup_api.get_campaign)
 API.add("PUT", "/api/campaigns/{id}", setup_api.update_campaign)
 API.add("DELETE", "/api/campaigns/{id}", setup_api.delete_campaign)
+API.add("GET", "/api/campaigns/{id}/progress", intelligence_api.campaign_progress)
 API.add("POST", "/api/campaigns/{id}/discover", discovery_api.discover_campaign)
 API.add("POST", "/api/import/csv", discovery_api.import_csv)
 
+API.add("POST", "/api/discovery/start", intelligence_api.start_research)
+API.add("POST", "/api/research/jobs", intelligence_api.start_research)
+API.add("GET", "/api/research/jobs", intelligence_api.list_research_jobs)
+API.add("GET", "/api/research/jobs/{id}", intelligence_api.get_research_job)
+API.add("POST", "/api/research/jobs/{id}/pause", intelligence_api.pause_research)
+API.add("POST", "/api/research/jobs/{id}/resume", intelligence_api.resume_research)
+API.add("POST", "/api/research/jobs/{id}/cancel", intelligence_api.cancel_research)
+API.add("GET", "/api/intelligence/status", intelligence_api.intelligence_status)
+API.add("GET", "/api/intelligence/jobs", intelligence_api.list_research_jobs)
+API.add("POST", "/api/intelligence/jobs", intelligence_api.start_research)
+API.add("GET", "/api/intelligence/jobs/{id}", intelligence_api.get_research_job)
+API.add("GET", "/api/intelligence/reviews", intelligence_api.list_reviews)
+
+API.add("GET", "/api/review", intelligence_api.list_reviews)
+API.add("GET", "/api/review/{id}", intelligence_api.get_review)
+API.add("PUT", "/api/review/{id}", intelligence_api.edit_review)
+API.add("POST", "/api/review/{id}/accept", intelligence_api.accept_review)
+API.add("POST", "/api/review/{id}/promote", intelligence_api.accept_review)
+API.add("POST", "/api/review/{id}/reject", intelligence_api.reject_review)
+API.add("POST", "/api/review/{id}/duplicate", intelligence_api.mark_duplicate_review)
+API.add("POST", "/api/review/{id}/request-research", intelligence_api.request_more_research)
+
+API.add("GET", "/api/accounts/export", accounts_api.export_accounts)
+API.add("GET", "/api/accounts/facets", accounts_api.account_facets)
 API.add("GET", "/api/accounts", accounts_api.list_accounts)
+API.add("POST", "/api/accounts", accounts_api.create_account)
 API.add("POST", "/api/accounts/score", accounts_api.score_many)
+API.add("POST", "/api/accounts/bulk", accounts_api.bulk_accounts)
 API.add("GET", "/api/accounts/{id}", accounts_api.get_account)
+API.add("PUT", "/api/accounts/{id}", accounts_api.update_account)
 API.add("POST", "/api/accounts/{id}/score", accounts_api.score_one)
 
+API.add("GET", "/api/saved-views", accounts_api.list_saved_views)
+API.add("POST", "/api/saved-views", accounts_api.create_saved_view)
+API.add("PUT", "/api/saved-views/{id}", accounts_api.update_saved_view)
+API.add("DELETE", "/api/saved-views/{id}", accounts_api.delete_saved_view)
+
+API.add("GET", "/api/contacts", contacts_api.list_all_contacts)
 API.add("GET", "/api/accounts/{id}/contacts", contacts_api.list_contacts)
 API.add("POST", "/api/accounts/{id}/contacts", contacts_api.create_contact)
 API.add("GET", "/api/contacts/{id}", contacts_api.get_contact)
@@ -232,6 +312,25 @@ API.add("GET", "/api/accounts/{id}/activities", activities_api.list_activities)
 API.add("POST", "/api/accounts/{id}/activities", activities_api.create_note)
 API.add("POST", "/api/accounts/{id}/stage", activities_api.update_stage)
 API.add("POST", "/api/accounts/{id}/follow-up", activities_api.set_follow_up)
+
+API.add("GET", "/api/notifications", notifications_api.list_notifications)
+API.add("POST", "/api/notifications/read-all", notifications_api.mark_all_read)
+API.add("POST", "/api/notifications/{id}/read", notifications_api.mark_read)
+API.add("DELETE", "/api/notifications/{id}", notifications_api.delete_notification)
+
+API.add("GET", "/api/system/info", system_api.get_system_info)
+API.add("GET", "/api/system/backups", system_api.list_backups)
+API.add("POST", "/api/system/backup", system_api.create_backup)
+API.add("POST", "/api/system/restore", system_api.restore_backup)
+API.add("GET", "/api/system/logs", system_api.get_logs)
+API.add("GET", "/api/server/info", system_api.get_server_info)
+API.add("POST", "/api/server/restart", system_api.restart_server)
+API.add("GET", "/api/legacy/flags", system_api.get_legacy_flags)
+API.add("POST", "/api/legacy/flags", system_api.save_legacy_flags)
+API.add("POST", "/api/legacy/flags/reset", system_api.reset_legacy_flags)
+API.add("GET", "/api/legacy/profile", system_api.get_profile)
+API.add("POST", "/api/legacy/profile", system_api.save_profile)
+API.add("GET", "/api/legacy/run/status", system_api.get_legacy_run_status)
 
 # ---------------------------------------------------------------------------
 # Flag / override helpers
@@ -894,6 +993,9 @@ class Handler(BaseHTTPRequestHandler):
             name, ctype = NEW_STATIC[path]
             self._send_static(name, ctype)
             return
+        if path in APP_ROUTES or path.startswith("/accounts/"):
+            self._send_static(*APP_SHELL)
+            return
         if path == "/favicon.ico":
             self.send_response(204)
             self._security_headers()
@@ -1080,6 +1182,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--open", action="store_true", help="Open a browser tab on start")
+    parser.add_argument("--wait-pid", type=int, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.host not in ("127.0.0.1", "localhost"):
@@ -1087,9 +1190,47 @@ def main() -> None:
 
     os.chdir(BASE_DIR)  # keep relative config paths (jobs.db, reports/) working
     _configure_logging()
+
+    if args.wait_pid:
+        print(f"  Restart   ->  waiting for PID {args.wait_pid} to exit")
+        server_control.wait_for_process_exit(args.wait_pid)
+        server_control.wait_for_port_free(args.host, args.port)
+
+    existing = server_control.existing_instance(args.host, args.port)
+    if existing:
+        url = existing.get("url") or f"http://{args.host}:{args.port}"
+        print(f"\n  LeadForge  ->  {url}")
+        print("  Already running; this launch did not start a second server.")
+        print("  Use Settings > Server > Restart to restart the active instance.")
+        if args.open:
+            webbrowser.open(url)
+        return
+
     apply_overrides(load_overrides())  # restore saved flag defaults on startup
     db_info = database.initialize()
     settings_store.apply_to_config(settings_store.load_settings())
+    interrupted = intelligence_api.recover_stale_jobs()
+    if interrupted:
+        print(f"  Research   ->  {interrupted} interrupted job(s) marked failed")
+    demo_conn = database.connect()
+    repaired_accounts = 0
+    removed_pitch_drafts = 0
+    try:
+        # Repair accounts promoted before the review-to-account score handoff
+        # was fixed, collapse legacy duplicate pitch drafts, then repair
+        # campaign names and seed demo data if needed.
+        repaired_accounts = intelligence_api.repair_promoted_account_scores(demo_conn)
+        removed_pitch_drafts = pitching.dedupe_pitch_drafts(demo_conn)
+        migrations.apply_campaign_name_identity(demo_conn)
+        demo_icp = workspaces.seed_demo_icp(demo_conn)
+    finally:
+        demo_conn.close()
+    if repaired_accounts:
+        print(f"  Accounts   ->  restored scores for {repaired_accounts} promoted account(s)")
+    if removed_pitch_drafts:
+        print(f"  Pitches    ->  removed {removed_pitch_drafts} superseded draft(s)")
+    if demo_icp:
+        print(f"  Demo ICP   ->  {demo_icp['name']}")
 
     url = f"http://{args.host}:{args.port}"
     print(f"\n  LeadForge  ->  {url}")
@@ -1105,17 +1246,35 @@ def main() -> None:
     if args.open:
         threading.Thread(target=_open_browser, daemon=True).start()
 
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server = None
+    bind_deadline = time.time() + (15 if args.wait_pid else 0)
+    while True:
+        try:
+            server = ThreadingHTTPServer((args.host, args.port), Handler)
+            break
+        except OSError as exc:
+            if time.time() < bind_deadline:
+                time.sleep(0.3)
+                continue
+            existing = server_control.existing_instance(args.host, args.port)
+            if existing:
+                url = existing.get("url") or f"http://{args.host}:{args.port}"
+                print(f"\n  LeadForge  ->  {url}")
+                print("  Already running; this launch did not start a second server.")
+                if args.open:
+                    webbrowser.open(url)
+                return
+            print(f"\n  LeadForge could not bind {args.host}:{args.port}: {exc}")
+            raise SystemExit(1) from exc
     server.daemon_threads = True
-    pid_file = PROFILE_DIR / "server.pid"
-    pid_file.write_text(str(os.getpid()), encoding="utf-8")
+    server_control.configure(server, args.host, args.port)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n  Stopped.")
     finally:
         server.server_close()
-        pid_file.unlink(missing_ok=True)
+        server_control.clear()
 
 
 if __name__ == "__main__":

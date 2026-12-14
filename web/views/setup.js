@@ -2,6 +2,7 @@
 
 import { api } from "../lib/api.js";
 import { esc, icon, qs, setBusy, toast } from "../lib/dom.js";
+import { showConfirm } from "../lib/alert.js";
 import { formatDate, formatNumber, titleCase, truncate } from "../lib/format.js";
 
 const PRODUCT_TYPES = ["service", "product", "skill"];
@@ -624,9 +625,11 @@ async function discoverCampaign(root, state, button) {
   const id = button.dataset.id;
   const campaign = state.campaigns.find((item) => item.id === id);
   if (!campaign) return;
-  if (!window.confirm(
+  const confirmed = await showConfirm(
     `Run discovery for "${campaign.name}"? Configured providers may make external requests.`,
-  )) return;
+    { title: "Run campaign discovery", okLabel: "Run discovery" },
+  );
+  if (!confirmed) return;
 
   setBusy(button, true, "Discovering.");
   try {
@@ -688,7 +691,13 @@ async function deleteItem(root, state, button) {
     "delete-icp": "Delete this ICP? Campaigns using it will lose the ICP link.",
     "delete-campaign": "Delete this campaign? Its account links will be removed.",
   };
-  if (!messages[action] || !window.confirm(messages[action])) return;
+  if (!messages[action]) return;
+  const confirmed = await showConfirm(messages[action], {
+    title: action === "archive-product" ? "Archive product" : "Delete item",
+    okLabel: action === "archive-product" ? "Archive" : "Delete",
+    kind: action === "archive-product" ? "warning" : "danger",
+  });
+  if (!confirmed) return;
 
   const endpoints = {
     "archive-product": `/api/products/${encodeURIComponent(id)}`,

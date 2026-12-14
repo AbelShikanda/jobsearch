@@ -77,6 +77,7 @@ def generate_pitch(
     style: str = "product_offer",
     settings: dict | None = None,
     client: LLMClient | None = None,
+    knowledge_context: str = "",
 ) -> dict:
     style = style if style in STYLES else "product_offer"
     account_data = _row_dict(account)
@@ -96,12 +97,13 @@ def generate_pitch(
                     product=product_data,
                     signals=signal_data,
                     sender=sender,
+                    knowledge_context=knowledge_context,
                 ),
                 PITCH_SCHEMA,
                 system=SYSTEM_JSON,
                 model=settings.get("pitch_model"),
-                max_tokens=2200,
-                temperature=0.35,
+                max_tokens=int(settings.get("llm_max_tokens") or 8000),
+                temperature=float(settings.get("llm_temperature", 0.35)),
                 name="pitch",
             )
             payload = result.data or {}
@@ -162,7 +164,6 @@ def persist_pitch(
 ) -> dict:
     import database
 
-    activity_id = normalization.new_id()
     metadata = {
         "style": draft.get("style", "product_offer"),
         "subject": draft.get("subject", ""),
@@ -176,16 +177,44 @@ def persist_pitch(
         "product_id": draft.get("product_id"),
         "errors": draft.get("errors", []),
     }
-    activity_id = database.record_activity(
-        conn,
-        workspace_id,
-        "pitch_draft",
-        account_id=account_id,
-        campaign_id=campaign_id,
-        subject=normalization.strip_text(draft.get("subject"), 300),
-        body=normalization.strip_text(draft.get("email_body"), 20000),
-        metadata=metadata,
-    )
+    subject = normalization.strip_text(draft.get("subject"), 300)
+    body = normalization.strip_text(draft.get("email_body"), 20000)
+    existing = conn.execute(
+        "SELECT id FROM activities WHERE workspace_id = ? AND account_id = ? "
+        "AND type = 'pitch_draft' ORDER BY created_at DESC, id DESC",
+        (workspace_id, account_id),
+    ).fetchall()
+    if existing:
+        # Regenerating replaces the active draft instead of appending another
+        # pitch card on every click.  Older duplicates from earlier versions
+        # are removed so the account keeps a single current draft.
+        activity_id = existing[0]["id"]
+        conn.execute(
+            "UPDATE activities SET campaign_id = ?, subject = ?, body = ?, "
+            "metadata = ?, created_at = ? WHERE id = ?",
+            (
+                campaign_id, subject, body, normalization.json_dumps(metadata),
+                normalization.utc_now_iso(), activity_id,
+            ),
+        )
+        stale_ids = [row["id"] for row in existing[1:]]
+        if stale_ids:
+            placeholders = ",".join("?" for _ in stale_ids)
+            conn.execute(
+                f"DELETE FROM activities WHERE id IN ({placeholders})",
+                tuple(stale_ids),
+            )
+    else:
+        activity_id = database.record_activity(
+            conn,
+            workspace_id,
+            "pitch_draft",
+            account_id=account_id,
+            campaign_id=campaign_id,
+            subject=subject,
+            body=body,
+            metadata=metadata,
+        )
     row = conn.execute(
         "SELECT * FROM activities WHERE id = ?", (activity_id,)
     ).fetchone()
@@ -221,3 +250,36 @@ def latest_pitches(conn, workspace_id: str, account_id: str, limit: int = 10) ->
         (workspace_id, account_id, max(1, min(int(limit), 50))),
     ).fetchall()
     return [pitch_activity(row) for row in rows]
+
+
+def dedupe_pitch_drafts(conn) -> int:
+    """Keep only the newest pitch draft per account.
+
+    Earlier versions appended a new activity on every generate, which left
+    multiple cards for the same account.  Regeneration now updates in place;
+    this cleanup removes the historical extras once at startup.
+    """
+    rows = conn.execute(
+        "SELECT workspace_id, account_id FROM activities "
+        "WHERE type = 'pitch_draft' AND account_id IS NOT NULL "
+        "GROUP BY workspace_id, account_id HAVING COUNT(*) > 1"
+    ).fetchall()
+    deleted = 0
+    for row in rows:
+        ids = conn.execute(
+            "SELECT id FROM activities WHERE workspace_id = ? AND account_id = ? "
+            "AND type = 'pitch_draft' ORDER BY created_at DESC, id DESC",
+            (row["workspace_id"], row["account_id"]),
+        ).fetchall()
+        stale_ids = [item["id"] for item in ids[1:]]
+        if not stale_ids:
+            continue
+        placeholders = ",".join("?" for _ in stale_ids)
+        conn.execute(
+            f"DELETE FROM activities WHERE id IN ({placeholders})",
+            tuple(stale_ids),
+        )
+        deleted += len(stale_ids)
+    if deleted:
+        conn.commit()
+    return deleted

@@ -26,7 +26,10 @@ from api.common import (
 )
 
 ICP_LIST_FIELDS = ("categories", "locations", "signals", "disqualifiers")
-CAMPAIGN_PROVIDERS = ("openai", "serper", "brightdata", "google_places", "csv")
+CAMPAIGN_PROVIDERS = (
+    "openai", "opencode", "opencode_go", "serper", "brightdata",
+    "google_places", "csv",
+)
 CAMPAIGN_TERMINAL_STATUSES = ("completed", "failed", "cancelled")
 
 
@@ -86,9 +89,15 @@ def _string_list(
     return result
 
 
+PRODUCT_LIST_FIELDS = (
+    "features", "benefits", "industry_relevance", "skill_ids", "document_ids",
+)
+
+
 def _product_row(row: sqlite3.Row | dict) -> dict:
     data = dict(row)
-    data["features"] = _json_list(data.get("features"))
+    for field in PRODUCT_LIST_FIELDS:
+        data[field] = _json_list(data.get(field))
     data["active"] = bool(data.get("active"))
     return data
 
@@ -106,6 +115,8 @@ def _campaign_row(row: sqlite3.Row | dict) -> dict:
     data["providers"] = _json_list(data.get("providers"))
     config = normalization.json_loads(data.get("config"), {})
     data["config"] = config if isinstance(config, dict) else {}
+    summary = normalization.json_loads(data.get("summary"), {})
+    data["summary"] = summary if isinstance(summary, dict) else {}
     return data
 
 
@@ -142,13 +153,18 @@ def create_product(ctx: RequestContext) -> tuple[int, dict]:
             "type must be one of: " + ", ".join(models.PRODUCT_TYPES),
             {"field": "type"},
         )
-    features = _string_list(payload.get("features"), "features")
+    lists = {
+        field: _string_list(payload.get(field), field)
+        for field in PRODUCT_LIST_FIELDS
+    }
     product_id = normalization.new_id()
     now = _now()
     ctx.conn.execute(
         "INSERT INTO products (id, workspace_id, name, name_norm, type, "
-        "description, features, pricing, active, created_at, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        "description, features, benefits, pricing, target_customers, "
+        "industry_relevance, skill_ids, document_ids, pitch, active, "
+        "created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             product_id,
             workspace_id,
@@ -156,8 +172,14 @@ def create_product(ctx: RequestContext) -> tuple[int, dict]:
             normalization.normalize_name(name),
             product_type,
             optional_str(payload, "description", "", 3000),
-            normalization.json_dumps(features),
+            normalization.json_dumps(lists["features"]),
+            normalization.json_dumps(lists["benefits"]),
             optional_str(payload, "pricing", "", 500),
+            optional_str(payload, "target_customers", "", 1000),
+            normalization.json_dumps(lists["industry_relevance"]),
+            normalization.json_dumps(lists["skill_ids"]),
+            normalization.json_dumps(lists["document_ids"]),
+            optional_str(payload, "pitch", "", 4000),
             1 if optional_bool(payload, "active", True) else 0,
             now,
             now,
@@ -187,21 +209,31 @@ def update_product(ctx: RequestContext) -> dict:
             "type must be one of: " + ", ".join(models.PRODUCT_TYPES),
             {"field": "type"},
         )
-    features = (
-        _string_list(payload.get("features"), "features")
-        if "features" in payload else _json_list(current["features"])
-    )
+    lists = {}
+    for field in PRODUCT_LIST_FIELDS:
+        if field in payload:
+            lists[field] = _string_list(payload.get(field), field)
+        else:
+            lists[field] = _json_list(current[field] if field in current.keys() else [])
     ctx.conn.execute(
         "UPDATE products SET name = ?, name_norm = ?, type = ?, description = ?, "
-        "features = ?, pricing = ?, active = ?, updated_at = ? "
-        "WHERE id = ? AND workspace_id = ?",
+        "features = ?, benefits = ?, pricing = ?, target_customers = ?, "
+        "industry_relevance = ?, skill_ids = ?, document_ids = ?, pitch = ?, "
+        "active = ?, updated_at = ? WHERE id = ? AND workspace_id = ?",
         (
             name,
             normalization.normalize_name(name),
             product_type,
             optional_str(payload, "description", current["description"], 3000),
-            normalization.json_dumps(features),
+            normalization.json_dumps(lists["features"]),
+            normalization.json_dumps(lists["benefits"]),
             optional_str(payload, "pricing", current["pricing"], 500),
+            optional_str(payload, "target_customers",
+                         current["target_customers"], 1000),
+            normalization.json_dumps(lists["industry_relevance"]),
+            normalization.json_dumps(lists["skill_ids"]),
+            normalization.json_dumps(lists["document_ids"]),
+            optional_str(payload, "pitch", current["pitch"], 4000),
             1 if optional_bool(payload, "active", bool(current["active"])) else 0,
             _now(),
             current["id"],
@@ -359,6 +391,38 @@ def delete_icp(ctx: RequestContext) -> dict:
 
 # ── campaigns ───────────────────────────────────────────────────────────────
 
+def _campaign_name_norm(name: str) -> str:
+    return normalization.normalize_name(name) or normalization.slugify(
+        name, "campaign"
+    )
+
+
+def _ensure_campaign_name_available(
+    ctx: RequestContext, workspace_id: str, name: str,
+    exclude_id: str | None = None,
+) -> str:
+    name_norm = _campaign_name_norm(name)
+    if exclude_id:
+        row = ctx.conn.execute(
+            "SELECT id FROM campaigns WHERE workspace_id = ? AND name_norm = ? "
+            "AND id <> ?",
+            (workspace_id, name_norm, exclude_id),
+        ).fetchone()
+    else:
+        row = ctx.conn.execute(
+            "SELECT id FROM campaigns WHERE workspace_id = ? AND name_norm = ?",
+            (workspace_id, name_norm),
+        ).fetchone()
+    if row:
+        raise ApiError(
+            409, "CAMPAIGN_NAME_EXISTS",
+            "A campaign with that name already exists in this workspace. "
+            "Choose a different name so campaigns stay distinguishable.",
+            {"field": "name", "existing_campaign_id": row["id"]},
+        )
+    return name_norm
+
+
 def _validate_campaign_status(value: str) -> str:
     status = normalization.strip_text(value, 30).lower()
     if status not in models.CAMPAIGN_STATUSES:
@@ -427,7 +491,19 @@ def _timestamps_for_status(
 def list_campaigns(ctx: RequestContext) -> dict:
     workspace_id = resolve_workspace(ctx)
     rows = ctx.conn.execute(
-        "SELECT c.*, i.name AS icp_name FROM campaigns c "
+        "SELECT c.*, i.name AS icp_name, "
+        "(SELECT COUNT(*) FROM campaign_accounts ca WHERE ca.campaign_id = c.id) "
+        "AS account_count, "
+        "(SELECT COUNT(*) FROM campaign_accounts ca "
+        " JOIN accounts a ON a.id = ca.account_id "
+        " WHERE ca.campaign_id = c.id AND a.stage IN "
+        " ('qualified', 'contacted', 'replied', 'meeting', 'won')) "
+        "AS qualified_count, "
+        "(SELECT COUNT(*) FROM review_queue rq WHERE rq.campaign_id = c.id "
+        " AND rq.status = 'pending') AS review_count, "
+        "(SELECT rj.id FROM research_jobs rj WHERE rj.campaign_id = c.id "
+        " ORDER BY rj.created_at DESC LIMIT 1) AS latest_job_id "
+        "FROM campaigns c "
         "LEFT JOIN icps i ON i.id = c.icp_id "
         "WHERE c.workspace_id = ? ORDER BY c.created_at DESC",
         (workspace_id,),
@@ -445,18 +521,20 @@ def create_campaign(ctx: RequestContext) -> tuple[int, dict]:
     )
     target_count = optional_int(payload, "target_count", 0, 0, 100000)
     providers = _campaign_providers(payload.get("providers", []))
+    name_norm = _ensure_campaign_name_available(ctx, workspace_id, name)
     campaign_id = normalization.new_id()
     now = _now()
     started_at, finished_at = _timestamps_for_status(status, None, None, now)
     ctx.conn.execute(
-        "INSERT INTO campaigns (id, workspace_id, icp_id, name, status, "
-        "target_count, providers, config, started_at, finished_at, error, "
-        "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO campaigns (id, workspace_id, icp_id, name, name_norm, "
+        "status, target_count, providers, config, started_at, finished_at, "
+        "error, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             campaign_id,
             workspace_id,
             icp_id,
             name,
+            name_norm,
             status,
             target_count,
             normalization.json_dumps(providers),
@@ -495,17 +573,21 @@ def update_campaign(ctx: RequestContext) -> dict:
         _campaign_providers(payload.get("providers"))
         if "providers" in payload else _json_list(current["providers"])
     )
+    name_norm = _ensure_campaign_name_available(
+        ctx, ctx.workspace_id, name, exclude_id=current["id"]
+    )
     now = _now()
     started_at, finished_at = _timestamps_for_status(
         status, current["started_at"], current["finished_at"], now
     )
     ctx.conn.execute(
-        "UPDATE campaigns SET icp_id = ?, name = ?, status = ?, target_count = ?, "
-        "providers = ?, started_at = ?, finished_at = ?, updated_at = ? "
-        "WHERE id = ? AND workspace_id = ?",
+        "UPDATE campaigns SET icp_id = ?, name = ?, name_norm = ?, status = ?, "
+        "target_count = ?, providers = ?, started_at = ?, finished_at = ?, "
+        "updated_at = ? WHERE id = ? AND workspace_id = ?",
         (
             icp_id,
             name,
+            name_norm,
             status,
             target_count,
             normalization.json_dumps(providers),

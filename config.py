@@ -350,7 +350,7 @@ ORG_CATEGORIES = [
 # The values above are legacy configuration and must remain stable.  The
 # block below is additive and is used by the new LeadForge modules.
 APP_NAME = "LeadForge"
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.1.0"
 APP_TAGLINE = "Find. Engage. Convert."
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -358,6 +358,8 @@ SETTINGS_PATH = BASE_DIR / "profile" / "settings.json"
 ENV_PATH = BASE_DIR / ".env"
 BACKUP_DIR = BASE_DIR / "backups"
 LOG_DIR = BASE_DIR / "logs"
+KNOWLEDGE_DIR = BASE_DIR / "data" / "knowledge"
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 
 
 def _env_int(name: str, default: int) -> int:
@@ -377,6 +379,10 @@ def _env_float(name: str, default: float) -> float:
 # Primary AI provider.  The transport uses the OpenAI-compatible REST API.
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENCODE_API_KEY = os.getenv("OPENCODE_API_KEY")
+OPENCODE_BASE_URL = "https://opencode.ai/inference/openai/v1"
+OPENCODE_GO_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
+LLM_PROVIDER = "openai"
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
 OPENAI_DISCOVERY_MODEL = os.getenv("OPENAI_DISCOVERY_MODEL", "gpt-4o")
 OPENAI_PITCH_MODEL = os.getenv("OPENAI_PITCH_MODEL", "gpt-4o-mini")

@@ -141,15 +141,25 @@ class PitchingTests(unittest.TestCase):
         self.assertEqual(result["style"], "custom_build")
 
     def test_api_generate_persists_and_lists_pitch(self):
-        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": ""}), \
-                mock.patch.object(config, "OPENAI_API_KEY", None):
+        with mock.patch.dict(
+            os.environ, {"OPENAI_API_KEY": "", "OPENCODE_API_KEY": ""}
+        ), mock.patch.object(config, "OPENAI_API_KEY", None), \
+                mock.patch.object(config, "OPENCODE_API_KEY", None):
             status, response = pitches_api.generate(self.ctx())
+            self.assertEqual(status, 201)
+            pitch = response["pitch"]
+            self.assertTrue(pitch["fallback"])
+            self.assertTrue(pitch["draft_only"] if "draft_only" in pitch else True)
+            self.assertTrue(pitch["subject"])
+            self.assertTrue(pitch["sms"])
+
+            # Regenerating replaces the active draft rather than appending a
+            # second card and a second activity row.
+            status, response = pitches_api.generate(self.ctx({"style": "custom_build"}))
         self.assertEqual(status, 201)
-        pitch = response["pitch"]
-        self.assertTrue(pitch["fallback"])
-        self.assertTrue(pitch["draft_only"] if "draft_only" in pitch else True)
-        self.assertTrue(pitch["subject"])
-        self.assertTrue(pitch["sms"])
+        regenerated = response["pitch"]
+        self.assertEqual(regenerated["id"], pitch["id"])
+        self.assertEqual(regenerated["style"], "custom_build")
         listed = pitches_api.list_pitches(
             RequestContext(
                 method="GET", path="/api/accounts/acct-1/pitches",
@@ -159,6 +169,7 @@ class PitchingTests(unittest.TestCase):
         )
         self.assertEqual(len(listed["pitches"]), 1)
         self.assertEqual(listed["pitches"][0]["id"], pitch["id"])
+        self.assertEqual(listed["pitches"][0]["style"], "custom_build")
 
         detail = accounts_api.get_account(
             RequestContext(
@@ -168,7 +179,36 @@ class PitchingTests(unittest.TestCase):
             )
         )
         self.assertEqual(len(detail["pitches"]), 1)
-        self.assertEqual(detail["pitches"][0]["style"], "product_offer")
+        self.assertEqual(detail["pitches"][0]["style"], "custom_build")
+        self.assertEqual(detail["pitches"][0]["id"], pitch["id"])
+
+    def test_dedupe_pitch_drafts_keeps_newest(self):
+        first = database.record_activity(
+            self.conn, self.workspace_id, "pitch_draft",
+            account_id="acct-1", subject="First draft", body="First",
+            metadata={"subject": "First draft"},
+        )
+        second = database.record_activity(
+            self.conn, self.workspace_id, "pitch_draft",
+            account_id="acct-1", subject="Second draft", body="Second",
+            metadata={"subject": "Second draft"},
+        )
+        self.conn.execute(
+            "UPDATE activities SET created_at = ? WHERE id = ?",
+            ("2026-01-01T00:00:00Z", first),
+        )
+        self.conn.execute(
+            "UPDATE activities SET created_at = ? WHERE id = ?",
+            ("2026-01-02T00:00:00Z", second),
+        )
+        self.assertEqual(pitching.dedupe_pitch_drafts(self.conn), 1)
+        rows = self.conn.execute(
+            "SELECT id, subject FROM activities WHERE type = 'pitch_draft' "
+            "AND account_id = 'acct-1'"
+        ).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["id"], second)
+        self.assertEqual(rows[0]["subject"], "Second draft")
 
     def test_pitch_requires_owned_account(self):
         other = "ws-other"

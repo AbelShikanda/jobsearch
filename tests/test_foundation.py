@@ -19,6 +19,7 @@ from unittest import mock
 
 import config
 import database
+import migrations
 import normalization
 import settings_store
 import workspaces
@@ -199,7 +200,7 @@ class MigrationTests(unittest.TestCase):
 
         con = database.connect(self.db_path)
         try:
-            self.assertEqual(database.current_version(con), 3)
+            self.assertEqual(database.current_version(con), migrations.LATEST_VERSION)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 6)
             self.assertEqual(
                 con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0], 3
@@ -268,7 +269,7 @@ class MigrationTests(unittest.TestCase):
         try:
             self.assertEqual(con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 6)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0], 3)
-            self.assertEqual(database.current_version(con), 3)
+            self.assertEqual(database.current_version(con), migrations.LATEST_VERSION)
         finally:
             con.close()
 
@@ -279,7 +280,7 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(info["backup"])
         con = database.connect(letter_db)
         try:
-            self.assertEqual(database.current_version(con), 3)
+            self.assertEqual(database.current_version(con), migrations.LATEST_VERSION)
             row = con.execute(
                 "SELECT letter, bi_recommendation FROM jobs WHERE fingerprint = 'old1'"
             ).fetchone()
@@ -579,6 +580,20 @@ class LLMTests(unittest.TestCase):
         ping = client.ping()
         self.assertTrue(ping["ok"])
         self.assertEqual(ping["model"], "gpt-4o")
+
+    def test_empty_reasoning_response_explains_token_limit(self):
+        FakeHandler.statuses = [200]
+        FakeHandler.bodies = [{
+            "choices": [{
+                "message": {"content": "", "reasoning_content": "thinking..."},
+                "finish_reason": "length",
+            }],
+            "model": "deepseek-v4.1-flash",
+            "usage": {"prompt_tokens": 5, "completion_tokens": 8, "total_tokens": 13},
+        }]
+        client = self.client()
+        with self.assertRaisesRegex(LLMResponseError, "max_tokens"):
+            client.complete("hi", max_tokens=8)
 
     def test_retry_then_success(self):
         FakeHandler.statuses = [500, 200]

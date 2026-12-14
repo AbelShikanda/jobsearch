@@ -7,6 +7,8 @@ venv/
 env/
 jobs.db
 *.db
+# Uploaded knowledge documents and extracted workspace data stay local.
+data/
 # User-owned files live here. The directory is tracked via profile/.gitkeep,
 # but everything a user adds inside it stays local.
 profile/*
