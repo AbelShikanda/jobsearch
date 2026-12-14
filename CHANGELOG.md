@@ -2,6 +2,13 @@
 
 All notable changes to LeadForge are documented here. Releases are generated automatically from Conventional Commits by semantic-release.
 
+## [2.3.1](https://github.com/AbelShikanda/jobsearch/compare/v2.3.0...v2.3.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **pwa:** avoid unicode startup log failure ([5c98dff](https://github.com/AbelShikanda/jobsearch/commit/5c98dffe64968c9e9e6de474e079548ffcda1e96))
+
 # [2.3.0](https://github.com/AbelShikanda/jobsearch/compare/v2.2.0...v2.3.0) (2026-12-14)
 
 
