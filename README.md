@@ -6,7 +6,7 @@
 [![Latest release](https://img.shields.io/github/v/tag/AbelShikanda/jobsearch?style=for-the-badge&label=release)](https://github.com/AbelShikanda/jobsearch/releases)
 
 This repository is being transformed from a job-scraping pipeline into
-**LeadForge 2.1**, an AI-assisted customer acquisition and sales-intelligence
+**LeadForge 2.2.0**, an AI-assisted customer acquisition and sales-intelligence
 platform. The business/account is now the primary lead; job listings are
 evidence of buying intent.
 
@@ -22,7 +22,7 @@ Commits decide the next version, `config.py`, `README.md`, `site/index.html`, an
 the refreshed showcase is deployed to GitHub Pages. See
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for commit rules and release details.
 
-**LeadForge 2.1 is complete:** one unified dashboard now covers workspace
+**LeadForge 2.2.0 is complete:** one unified dashboard now covers workspace
 management, overview analytics, discovery campaigns with live research progress,
 server-side account search/filtering, saved views, knowledge upload and
 workspace-scoped retrieval, skills, products, ICPs, AI Intelligence, review and
