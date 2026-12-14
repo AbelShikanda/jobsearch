@@ -2,6 +2,13 @@
 
 All notable changes to LeadForge are documented here. Releases are generated automatically from Conventional Commits by semantic-release.
 
+# [2.3.0](https://github.com/AbelShikanda/jobsearch/compare/v2.2.0...v2.3.0) (2026-12-14)
+
+
+### Features
+
+* **pwa:** add installable app, branded shortcuts, and user-controlled updates ([b878244](https://github.com/AbelShikanda/jobsearch/commit/b878244dccc5cecc81fbe5d054e20f185a26b085))
+
 # [2.2.0](https://github.com/AbelShikanda/jobsearch/compare/v2.1.0...v2.2.0) (2026-12-14)
 
 
