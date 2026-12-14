@@ -1,0 +1,23 @@
+{
+  "name": "leadforge-release",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Release tooling for LeadForge (semantic-release)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AbelShikanda/jobsearch.git"
+  },
+  "scripts": {
+    "release": "semantic-release",
+    "release:dry": "semantic-release --dry-run"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "6.0.3",
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/git": "10.0.1",
+    "@semantic-release/github": "11.0.6",
+    "@semantic-release/release-notes-generator": "14.1.1",
+    "semantic-release": "24.2.9"
+  }
+}

@@ -822,7 +822,7 @@ def get_profile() -> dict:
 # HTTP handler
 # ---------------------------------------------------------------------------
 class Handler(BaseHTTPRequestHandler):
-    server_version = "LeadForge/0.1"
+    server_version = f"LeadForge/{config.APP_VERSION}"
 
     def log_message(self, *_args):  # keep the terminal clean
         pass

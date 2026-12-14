@@ -3,6 +3,7 @@
 **[View the LeadForge product showcase →](https://abelshikanda.github.io/jobsearch/)**
 
 [![Product showcase](https://img.shields.io/badge/product%20showcase-live-f5b83d?style=for-the-badge)](https://abelshikanda.github.io/jobsearch/)
+[![Latest release](https://img.shields.io/github/v/tag/AbelShikanda/jobsearch?style=for-the-badge&label=release)](https://github.com/AbelShikanda/jobsearch/releases)
 
 This repository is being transformed from a job-scraping pipeline into
 **LeadForge 2.1**, an AI-assisted customer acquisition and sales-intelligence
@@ -13,6 +14,13 @@ The public link above is a static, client-facing product display published with
 GitHub Pages. The working application still runs locally with Python and SQLite.
 See [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) for the deployment workflow,
 first-time setup, and how future updates are published.
+
+Versions are automated with [`semantic-release`](https://semantic-release.gitbook.io/semantic-release/).
+Every push to `master` runs the **Release and deploy** workflow: Conventional
+Commits decide the next version, `config.py`, `README.md`, `site/index.html`, and
+`CHANGELOG.md` are updated, a `vX.Y.Z` tag and GitHub Release are created, and
+the refreshed showcase is deployed to GitHub Pages. See
+[`docs/VERSIONING.md`](docs/VERSIONING.md) for commit rules and release details.
 
 **LeadForge 2.1 is complete:** one unified dashboard now covers workspace
 management, overview analytics, discovery campaigns with live research progress,
@@ -39,6 +47,7 @@ opt-in because no keys are bundled.
 - Legacy dashboard (compatibility only): `http://127.0.0.1:8000/legacy`
 - Public product showcase: <https://abelshikanda.github.io/jobsearch/>
 - GitHub Pages deployment guide: [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md)
+- Semantic versioning and release guide: [`docs/VERSIONING.md`](docs/VERSIONING.md)
 - 2.1 migration and audit notes: [`docs/LEADFORGE_2.1.md`](docs/LEADFORGE_2.1.md)
 - Previous final audit and release notes: [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md)
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)
@@ -65,6 +74,7 @@ functional during the migration.
 - httpx / requests (HTTP clients)
 - pdfplumber / pdfminer.six / python-docx (resume parsing)
 - SQLite (storage)
+- `semantic-release` (Node.js 22, release workflow only)
 
 ## Install (Windows / macOS / Linux)
 

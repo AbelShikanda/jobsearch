@@ -13,19 +13,32 @@ Python server.
 ## How the workflow works
 
 - Workflow: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml)
+- Name: **Release and deploy**
 - Source directory: [`site/`](../site)
 - Trigger: every push to `master` (plus manual runs)
-- Manual trigger: **Actions → Deploy product showcase to GitHub Pages → Run workflow**
+- Manual trigger: **Actions → Release and deploy → Run workflow**
 - Latest deployment URL: shown in the workflow's `deploy` job and in
   **Settings → Pages**
 
-The workflow uploads `site/` as a Pages artifact and deploys it with the official
-GitHub Pages actions. Nothing is committed to a `gh-pages` branch.
+The workflow first runs [`semantic-release`](VERSIONING.md), which calculates the
+next version from Conventional Commits, updates `config.py`, `README.md`,
+`site/index.html`, and `CHANGELOG.md`, pushes the release tag, and creates a
+GitHub Release. It then uploads the updated `site/` directory as a Pages artifact
+and deploys it with the official GitHub Pages actions. Nothing is committed to a
+`gh-pages` branch.
+
+See [`VERSIONING.md`](VERSIONING.md) for commit rules, the initial `v2.1.0`
+baseline tag, and release troubleshooting.
 
 ## First-time setup (repository owner)
 
-1. Push the repository to GitHub. This repository's remote is:
-   `https://github.com/AbelShikanda/jobsearch`
+1. Push the repository to GitHub, including the baseline tag:
+
+   ```bash
+   git push origin master --follow-tags
+   ```
+
+   This repository's remote is `https://github.com/AbelShikanda/jobsearch`.
 2. Open the repository on GitHub.
 3. Go to **Settings → Pages**.
 4. Under **Build and deployment**, set **Source** to **GitHub Actions**.
@@ -33,9 +46,9 @@ GitHub Pages actions. Nothing is committed to a `gh-pages` branch.
    the repository setting is the most reliable first step if your organization
    restricts Pages.
 5. Open the **Actions** tab.
-6. Select **Deploy product showcase to GitHub Pages**.
+6. Select **Release and deploy**.
 7. Click **Run workflow**, choose `master`, and click **Run workflow** again.
-8. Wait for the `build` and `deploy` jobs to finish.
+8. Wait for the `release` and `deploy` jobs to finish.
 9. Open the URL shown on the deployment job:
    `https://abelshikanda.github.io/jobsearch/`
 10. The URL is also linked near the top of the project
@@ -49,17 +62,20 @@ environment.
 Once the first deployment works, the normal update loop is:
 
 ```bash
-# 1. change the showcase or refresh a screenshot
-# 2. commit the change
-git add site
-git commit -m "Update the product showcase"
+# 1. change the showcase, app, or refresh a screenshot
+# 2. commit using a Conventional Commit message
+git add .
+git commit -m "feat(showcase): add the new account view"
 
 # 3. publish
 git push origin master
 ```
 
-The workflow runs automatically and replaces the live site. No manual upload or
-`gh-pages` branch is involved.
+The workflow runs automatically. `semantic-release` bumps the version only when
+the pushed commits warrant a release, then the updated showcase is deployed.
+`fix:` creates a patch release, `feat:` creates a minor release, and a breaking
+change creates a major release. `docs:` and `chore:` still redeploy Pages but do
+not change the version.
 
 Because the workflow runs on every push to `master`, an application-only update
 also republishes the current showcase. You can run the workflow manually from
