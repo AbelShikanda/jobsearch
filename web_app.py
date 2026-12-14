@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import base64
 import contextlib
+import hashlib
 import json
 import logging
 import mimetypes
@@ -49,6 +50,7 @@ import api.setup as setup_api
 import api.skills as skills_api
 import api.system as system_api
 import api.workspaces as workspaces_api
+import app_version_state
 import config
 import database
 import migrations
@@ -186,9 +188,55 @@ APP_SHELL = ("app.html", "text/html; charset=utf-8")
 NEW_STATIC_PREFIXES = ("/lib/", "/views/", "/assets/")
 ALLOWED_STATIC_SUFFIXES = {
     ".html", ".js", ".css", ".svg", ".png", ".jpg", ".jpeg", ".webp",
-    ".ico", ".woff", ".woff2", ".json",
+    ".ico", ".woff", ".woff2", ".json", ".webmanifest",
 }
 MAX_BODY_BYTES = 12 * 1024 * 1024
+
+PWA_PRECACHE_BASE = (
+    "/app.html",
+    "/overview",
+    "/theme-boot.js",
+    "/tokens.css",
+    "/components.css",
+    "/app.css",
+    "/unified.js",
+    "/favicon.svg",
+    "/favicon.ico",
+    "/apple-touch-icon.png",
+    "/manifest.webmanifest",
+)
+
+
+def _precache_urls() -> list[str]:
+    """All static app-shell assets the service worker should cache."""
+    urls = list(PWA_PRECACHE_BASE)
+    for folder in ("lib", "views", "assets"):
+        root = WEB_DIR / folder
+        if not root.exists():
+            continue
+        for path in sorted(root.rglob("*")):
+            if path.is_file() and path.suffix.lower() in ALLOWED_STATIC_SUFFIXES:
+                urls.append("/" + path.relative_to(WEB_DIR).as_posix())
+    seen: set[str] = set()
+    return [url for url in urls if not (url in seen or seen.add(url))]
+
+
+def _web_cache_version() -> str:
+    """Version + lightweight static fingerprint for service-worker updates."""
+    digest = hashlib.sha256()
+    digest.update(str(config.APP_VERSION).encode("utf-8"))
+    for path in sorted(WEB_DIR.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in ALLOWED_STATIC_SUFFIXES:
+            continue
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        digest.update(path.relative_to(WEB_DIR).as_posix().encode("utf-8"))
+        digest.update(str(stat.st_size).encode("ascii"))
+        digest.update(str(stat.st_mtime_ns).encode("ascii"))
+    return f"{config.APP_VERSION}-{digest.hexdigest()[:12]}"
+
 
 API = Router()
 API.add("GET", "/api/settings/global", settings_api.get_global)
@@ -845,14 +893,14 @@ class Handler(BaseHTTPRequestHandler):
         origin = (self.headers.get("Origin") or "").strip()
         return not origin or origin in self._allowed_origins()
 
-    def _security_headers(self) -> None:
+    def _security_headers(self, cache_control: str = "no-store") -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header(
             "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
         )
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
 
     def _cors_headers(self) -> None:
         origin = (self.headers.get("Origin") or "").strip()
@@ -867,11 +915,15 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def _send_bytes(self, body: bytes, content_type: str,
-                    status: int = 200) -> None:
+                    status: int = 200, *,
+                    cache_control: str = "no-store",
+                    extra_headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self._security_headers()
+        self._security_headers(cache_control)
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -887,7 +939,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- static files -----------------------------------------------------
     def _serve_web_file(self, filename: str,
-                        content_type: str | None = None) -> None:
+                        content_type: str | None = None, *,
+                        cache_control: str = "no-store") -> None:
         try:
             root = WEB_DIR.resolve()
             target = (WEB_DIR / filename).resolve()
@@ -912,10 +965,33 @@ class Handler(BaseHTTPRequestHandler):
         ):
             if "charset" not in ctype:
                 ctype += "; charset=utf-8"
-        self._send_bytes(body, ctype)
+        self._send_bytes(body, ctype, cache_control=cache_control)
 
-    def _send_static(self, filename: str, content_type: str) -> None:
-        self._serve_web_file(filename, content_type)
+    def _send_static(self, filename: str, content_type: str, *,
+                     cache_control: str = "no-store") -> None:
+        self._serve_web_file(filename, content_type, cache_control=cache_control)
+
+    def _serve_service_worker(self) -> None:
+        """Serve /sw.js with the current app version and precache manifest."""
+        template_path = WEB_DIR / "sw.js"
+        try:
+            template = template_path.read_text(encoding="utf-8")
+        except OSError:
+            self.send_error(404, "File not found")
+            return
+        precache = _precache_urls()
+        body = (
+            template
+            .replace("__APP_VERSION__", json.dumps(config.APP_VERSION))
+            .replace("__CACHE_VERSION__", json.dumps(_web_cache_version()))
+            .replace("__PRECACHE__", json.dumps(precache))
+        ).encode("utf-8")
+        self._send_bytes(
+            body,
+            "application/javascript; charset=utf-8",
+            cache_control="no-cache",
+            extra_headers={"Service-Worker-Allowed": "/"},
+        )
 
     # -- request body -----------------------------------------------------
     def _body_json(self) -> dict:
@@ -985,6 +1061,25 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         query = parse_qs(parsed.query)
 
+        if path == "/sw.js":
+            self._serve_service_worker()
+            return
+        if path == "/manifest.webmanifest":
+            self._serve_web_file(
+                "manifest.webmanifest",
+                "application/manifest+json; charset=utf-8",
+                cache_control="no-cache",
+            )
+            return
+        if path == "/favicon.ico":
+            self._serve_web_file("assets/icons/leadforge.ico", "image/x-icon")
+            return
+        if path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+            self._serve_web_file(
+                "assets/icons/apple-touch-icon.png",
+                "image/png",
+            )
+            return
         if path in STATIC_FILES:
             name, ctype = STATIC_FILES[path]
             self._send_static(name, ctype)
@@ -995,11 +1090,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in APP_ROUTES or path.startswith("/accounts/"):
             self._send_static(*APP_SHELL)
-            return
-        if path == "/favicon.ico":
-            self.send_response(204)
-            self._security_headers()
-            self.end_headers()
             return
         if path.startswith(NEW_STATIC_PREFIXES):
             self._serve_web_file(path.lstrip("/"))
@@ -1215,6 +1305,7 @@ def main() -> None:
     demo_conn = database.connect()
     repaired_accounts = 0
     removed_pitch_drafts = 0
+    app_update: dict = {}
     try:
         # Repair accounts promoted before the review-to-account score handoff
         # was fixed, collapse legacy duplicate pitch drafts, then repair
@@ -1223,6 +1314,7 @@ def main() -> None:
         removed_pitch_drafts = pitching.dedupe_pitch_drafts(demo_conn)
         migrations.apply_campaign_name_identity(demo_conn)
         demo_icp = workspaces.seed_demo_icp(demo_conn)
+        app_update = app_version_state.record_startup(demo_conn)
     finally:
         demo_conn.close()
     if repaired_accounts:
@@ -1231,6 +1323,12 @@ def main() -> None:
         print(f"  Pitches    ->  removed {removed_pitch_drafts} superseded draft(s)")
     if demo_icp:
         print(f"  Demo ICP   ->  {demo_icp['name']}")
+    if app_update.get("startup_upgraded"):
+        print(
+            f"  Upgrade    ->  {app_update.get('previous_version')} → "
+            f"{app_update.get('version')} "
+            f"({app_update.get('notifications_created', 0)} notification(s))"
+        )
 
     url = f"http://{args.host}:{args.port}"
     print(f"\n  LeadForge  ->  {url}")

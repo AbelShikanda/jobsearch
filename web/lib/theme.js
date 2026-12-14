@@ -8,15 +8,27 @@ export const THEMES = [
 ];
 
 const STORAGE_KEY = "lf-theme";
+const THEME_COLORS = {
+  midnight: "#0b0f16",
+  ivory: "#f6f1e7",
+  signal: "#000000",
+};
 
 export function getTheme() {
   const current = document.documentElement.getAttribute("data-theme");
   return THEMES.some((theme) => theme.id === current) ? current : "midnight";
 }
 
+export function syncThemeColor(themeId) {
+  const color = THEME_COLORS[themeId] || THEME_COLORS.midnight;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", color);
+}
+
 export function applyTheme(themeId) {
   const theme = THEMES.find((item) => item.id === themeId) || THEMES[0];
   document.documentElement.setAttribute("data-theme", theme.id);
+  syncThemeColor(theme.id);
   try {
     window.localStorage.setItem(STORAGE_KEY, theme.id);
   } catch (error) {
@@ -43,6 +55,7 @@ function syncButton(button, theme) {
 export function initThemeToggle(button = qs("#theme-toggle")) {
   if (!button) return;
   let theme = THEMES.find((item) => item.id === getTheme()) || THEMES[0];
+  syncThemeColor(theme.id);
   syncButton(button, theme);
   button.addEventListener("click", () => {
     theme = cycleTheme();

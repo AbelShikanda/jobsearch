@@ -1,0 +1,94 @@
+{
+  "id": "/",
+  "name": "LeadForge",
+  "short_name": "LeadForge",
+  "description": "AI-assisted customer acquisition and sales-intelligence workspace.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/overview?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0b0f16",
+  "theme_color": "#0b0f16",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "icons": [
+    {
+      "src": "/assets/icons/leadforge-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/leadforge-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/leadforge-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Overview",
+      "short_name": "Overview",
+      "description": "Open the LeadForge command center",
+      "url": "/overview",
+      "icons": [
+        {
+          "src": "/assets/icons/leadforge-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Discover Businesses",
+      "short_name": "Discover",
+      "description": "Start or review business research",
+      "url": "/discover",
+      "icons": [
+        {
+          "src": "/assets/icons/leadforge-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Review & Processing",
+      "short_name": "Review",
+      "description": "Review researched findings before promotion",
+      "url": "/review",
+      "icons": [
+        {
+          "src": "/assets/icons/leadforge-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Settings & Updates",
+      "short_name": "Settings",
+      "description": "Open application settings and updates",
+      "url": "/settings?section=app",
+      "icons": [
+        {
+          "src": "/assets/icons/leadforge-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

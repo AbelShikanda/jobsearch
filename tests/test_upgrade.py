@@ -583,11 +583,15 @@ class UpgradeHttpTests(unittest.TestCase):
         self.assertIn("counts", payload)
         self.assertIn("providers", payload)
         self.assertIn("server", payload)
+        self.assertEqual(payload["version"], config.APP_VERSION)
+        self.assertIn("version_state", payload)
         self.assertTrue(payload["server"]["single_instance"])
 
         status, payload = self.json_request("/api/server/info")
         self.assertEqual(status, 200)
         self.assertEqual(payload.get("app"), "LeadForge")
+        self.assertEqual(payload["version"], config.APP_VERSION)
+        self.assertIn("version_state", payload)
         self.assertIn("server", payload)
 
         status, payload = self.json_request("/api/system/backups")

@@ -1,8 +1,13 @@
 /* LeadForge 2.1 unified dashboard shell and router. */
 import { api, ApiError, getWorkspaceId, setWorkspaceId } from "./lib/api.js";
 import { clear, el, esc, icon, qs, qsa, toast } from "./lib/dom.js";
+import { showAlert, showConfirm } from "./lib/alert.js";
 import { relativeTime, titleCase } from "./lib/format.js";
 import { applyTheme, getTheme, initThemeToggle, THEMES } from "./lib/theme.js";
+import {
+  dismissInstallPrompt, getPwaState, getUpdateNoticeKey, initPwa, isMobile,
+  promptInstall,
+} from "./lib/pwa.js";
 
 import { renderOverview } from "./views/app/overview.js";
 import { renderAccounts, renderAccountDetail } from "./views/app/accounts.js";
@@ -193,6 +198,12 @@ function updateWorkspaceChrome() {
   if (userAvatar) userAvatar.textContent = initials(workspace.owner_name || "LF");
   const dot = qs("#lf-unread-dot");
   if (dot) dot.hidden = !state.unread;
+  const versionLabel = qs("#lf-version-label");
+  if (versionLabel) {
+    versionLabel.textContent = state.meta?.version
+      ? `LeadForge v${state.meta.version} · Local-only`
+      : "LeadForge · Local-only";
+  }
   for (const node of qsa("[data-theme-choice]")) {
     node.classList.toggle("is-active", node.dataset.themeChoice === getTheme());
   }
@@ -619,6 +630,101 @@ async function loadWorkspaceData() {
   if (active) setWorkspaceId(active.id);
 }
 
+let installPromptShown = false;
+
+function syncPwaChrome(snapshot = getPwaState()) {
+  const button = qs("#lf-install-app");
+  if (!button) return;
+  const show = Boolean(snapshot.canInstall) && !snapshot.installed && !snapshot.standalone;
+  button.hidden = !show;
+  button.title = show ? "Install LeadForge as a desktop or mobile app" : "";
+}
+
+async function maybePromptInstall() {
+  if (installPromptShown) return;
+  const snapshot = getPwaState();
+  if (!snapshot.shouldPromptInstall) return;
+  if (snapshot.canInstall) {
+    installPromptShown = true;
+    const mobile = isMobile();
+    const accepted = await showConfirm(
+      mobile
+        ? "Add LeadForge to your Home Screen for a full-screen app experience with the LeadForge icon?"
+        : "Add LeadForge to your desktop and taskbar? This installs the app with the LeadForge icon, opens it in its own window, and keeps your local data in place.",
+      {
+        title: "Install LeadForge",
+        okLabel: "Install app",
+        cancelLabel: "Not now",
+        kind: "info",
+      },
+    );
+    if (!accepted) {
+      dismissInstallPrompt();
+      syncPwaChrome();
+      return;
+    }
+    await promptInstall();
+    syncPwaChrome();
+    return;
+  }
+  if (snapshot.isIos && !snapshot.standalone && !snapshot.installed) {
+    installPromptShown = true;
+    await showAlert(
+      "To add LeadForge to your Home Screen, open the Share menu in Safari and choose Add to Home Screen.",
+      { title: "Install LeadForge", okLabel: "Got it", kind: "info" },
+    );
+    dismissInstallPrompt();
+  }
+}
+
+function notifyUpdateAvailable(snapshot = getPwaState()) {
+  if (!snapshot.updateAvailable) return;
+  const version = snapshot.pendingVersion || snapshot.serverVersion || "available";
+  const key = getUpdateNoticeKey();
+  try {
+    if (window.localStorage.getItem(key) === version) return;
+    window.localStorage.setItem(key, version);
+  } catch (error) {
+    /* The one-time toast is optional. */
+  }
+  toast(
+    `LeadForge ${version} is ready. Open Settings → App & Updates to apply it when you choose.`,
+    "info",
+  );
+}
+
+function setupPwaUi() {
+  syncPwaChrome();
+  qs("#lf-install-app")?.addEventListener("click", async () => {
+    const snapshot = getPwaState();
+    if (!snapshot.canInstall) {
+      navigate("/settings?section=app");
+      return;
+    }
+    await promptInstall();
+    syncPwaChrome();
+  });
+  window.addEventListener("lf:pwa", (event) => syncPwaChrome(event.detail));
+  window.addEventListener("lf:pwa-install-available", () => {
+    syncPwaChrome();
+    window.setTimeout(() => { maybePromptInstall().catch(() => null); }, 900);
+  });
+  window.addEventListener("lf:pwa-installed", () => {
+    syncPwaChrome();
+    toast("LeadForge installed. You can now open it as a desktop or mobile app.", "success");
+  });
+  window.addEventListener("lf:pwa-update-available", (event) => {
+    notifyUpdateAvailable(event.detail);
+  });
+  initPwa()
+    .then((snapshot) => {
+      syncPwaChrome(snapshot);
+      notifyUpdateAvailable(snapshot);
+      window.setTimeout(() => { maybePromptInstall().catch(() => null); }, 1100);
+    })
+    .catch(() => null);
+}
+
 function bindShell() {
   initThemeToggle(qs("#theme-toggle"));
   qsa("[data-theme-choice]").forEach((button) => {
@@ -665,6 +771,7 @@ function bindShell() {
 
 async function boot() {
   bindShell();
+  setupPwaUi();
   try {
     const settingsPayload = await api("/api/settings/global", { workspaceId: "" });
     state.settings = settingsPayload.settings || {};

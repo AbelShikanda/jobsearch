@@ -22,6 +22,15 @@ Commits decide the next version, `config.py`, `README.md`, `site/index.html`, an
 the refreshed showcase is deployed to GitHub Pages. See
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for commit rules and release details.
 
+LeadForge is also an **installable PWA**. The web app serves a manifest, service
+worker, and branded icons; opening it in Chrome or Edge prompts to install it to
+the desktop/taskbar (or Home Screen on mobile). The installer replaces legacy
+`JobSearch` shortcuts with a branded `LeadForge` launcher, and the in-app
+**Settings → App & Updates** page shows install status, version history, and
+user-controlled updates. When a new version is detected on startup, LeadForge
+creates a notification and offers **Update app now** — nothing is applied
+automatically until you choose it. See [`docs/PWA.md`](docs/PWA.md).
+
 **LeadForge 2.2.0 is complete:** one unified dashboard now covers workspace
 management, overview analytics, discovery campaigns with live research progress,
 server-side account search/filtering, saved views, knowledge upload and
@@ -48,6 +57,7 @@ opt-in because no keys are bundled.
 - Public product showcase: <https://abelshikanda.github.io/jobsearch/>
 - GitHub Pages deployment guide: [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md)
 - Semantic versioning and release guide: [`docs/VERSIONING.md`](docs/VERSIONING.md)
+- PWA install, icons, and update guide: [`docs/PWA.md`](docs/PWA.md)
 - 2.1 migration and audit notes: [`docs/LEADFORGE_2.1.md`](docs/LEADFORGE_2.1.md)
 - Previous final audit and release notes: [`docs/LEADFORGE_STEP10.md`](docs/LEADFORGE_STEP10.md)
 - Step 1 notes: [`docs/LEADFORGE_STEP1.md`](docs/LEADFORGE_STEP1.md)

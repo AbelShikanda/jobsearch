@@ -89,6 +89,55 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(status, 200, path)
             self.assertIn(marker, text, path)
 
+    def request_raw(self, path):
+        with urllib.request.urlopen(self.base + path, timeout=5) as response:
+            return response.status, dict(response.headers), response.read()
+
+    def test_pwa_manifest_service_worker_and_icons(self):
+        status, headers, text = self.request("/manifest.webmanifest")
+        self.assertEqual(status, 200)
+        self.assertIn("application/manifest+json", headers.get("Content-Type", ""))
+        self.assertEqual(headers.get("Cache-Control"), "no-cache")
+        manifest = json.loads(text)
+        self.assertEqual(manifest["name"], "LeadForge")
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertEqual(manifest["start_url"], "/overview?source=pwa")
+        icon_sources = {icon["src"] for icon in manifest["icons"]}
+        self.assertIn("/assets/icons/leadforge-512.png", icon_sources)
+        self.assertIn("/assets/icons/leadforge-maskable-512.png", icon_sources)
+
+        status, headers, text = self.request("/sw.js")
+        self.assertEqual(status, 200)
+        self.assertIn("application/javascript", headers.get("Content-Type", ""))
+        self.assertEqual(headers.get("Service-Worker-Allowed"), "/")
+        self.assertEqual(headers.get("Cache-Control"), "no-cache")
+        self.assertIn(config.APP_VERSION, text)
+        self.assertIn("leadforge-cache-", text)
+        self.assertIn("/app.html", text)
+        self.assertIn("/unified.js", text)
+        self.assertIn("/views/app/settings.js", text)
+        self.assertIn("SKIP_WAITING", text)
+
+        status, _, body = self.request_raw("/favicon.ico")
+        self.assertEqual(status, 200)
+        self.assertGreater(len(body), 100)
+
+        status, headers, body = self.request_raw("/assets/icons/leadforge-192.png")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("Content-Type"), "image/png")
+        self.assertTrue(body.startswith(b"\x89PNG"))
+
+        status, headers, body = self.request_raw("/apple-touch-icon.png")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("Content-Type"), "image/png")
+        self.assertTrue(body.startswith(b"\x89PNG"))
+
+        status, _, text = self.request("/overview")
+        self.assertEqual(status, 200)
+        self.assertIn("manifest.webmanifest", text)
+        self.assertIn("lf-install-app", text)
+        self.assertIn("apple-touch-icon", text)
+
     def test_settings_api_does_not_leak_secrets(self):
         status, _, text = self.request("/api/settings/global")
         self.assertEqual(status, 200)

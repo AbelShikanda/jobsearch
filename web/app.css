@@ -145,6 +145,32 @@
   padding: 10px 4px 2px;
 }
 
+.lf-install-app-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.lf-install-app-btn:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  transform: translateY(-1px);
+}
+
+.lf-install-app-btn svg { width: 14px; height: 14px; }
+
 .lf-theme-control {
   display: flex;
   align-items: center;
@@ -2075,6 +2101,27 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+
+.lf-app-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lf-app-brand img {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.lf-app-brand div { min-width: 0; }
+.lf-app-brand strong { display: block; font-size: 14px; color: var(--text-strong); }
+.lf-app-brand span { display: block; margin-top: 4px; color: var(--muted); font-size: 10.5px; line-height: 1.55; }
 
 .lf-theme-cards {
   display: grid;

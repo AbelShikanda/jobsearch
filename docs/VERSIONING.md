@@ -31,6 +31,23 @@ If there are no release-worthy commits, `semantic-release` exits successfully
 without creating a tag or release commit. The workflow still uploads and deploys
 the current `site/` directory.
 
+## Applying an update in the app
+
+When the local server starts with a new `config.APP_VERSION`, it records the
+previous version in `profile/app_version.json` and inserts a notification into
+each active workspace. The installed PWA also detects the new service worker
+version. Both signals are user-controlled:
+
+1. A notification appears in the topbar: `LeadForge upgraded to X.Y.Z`.
+2. **Settings → App & Updates** shows the server version, applied app version,
+   and whether an update is ready.
+3. The user clicks **Update app now** and confirms. Only then does LeadForge
+   activate the new service worker, clear old caches when needed, mark the new
+   version as applied, and reload.
+
+Nothing reloads or applies automatically when an update is detected. See
+[`PWA.md`](PWA.md) for install and service-worker details.
+
 ## Where the version appears
 
 `config.py` is the application source of truth:

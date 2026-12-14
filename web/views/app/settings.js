@@ -1,7 +1,11 @@
 /* Organised settings: general, appearance, AI, sources, email, data, system. */
-import { icon } from "../../lib/dom.js";
+import { icon, toast } from "../../lib/dom.js";
 import { applyTheme, THEMES } from "../../lib/theme.js";
 import { formatNumber, relativeTime, titleCase } from "../../lib/format.js";
+import {
+  applyUpdate as applyPwaUpdate, checkForUpdates as checkPwaUpdates,
+  getPwaState, promptInstall as promptPwaInstall,
+} from "../../lib/pwa.js";
 import {
   badge, card, downloadFile, emptyState, errorBlock, formError, loadingBlock,
   pageHead, queryParams, showFormError, statusBadge, switchField, textField,
@@ -18,6 +22,7 @@ const SECTIONS = [
   ["data", "Data Management", "database"],
   ["suppression", "Suppression Management", "shield"],
   ["notifications", "Notifications", "info"],
+  ["app", "App & Updates", "download"],
   ["system", "System", "alert"],
   ["server", "Server", "refresh"],
   ["legacy", "Legacy & Advanced", "refresh"],
@@ -290,6 +295,80 @@ function notificationsSection(settings) {
   </form>`;
 }
 
+function appSection(settings, info, pwaState = {}) {
+  const versionState = info?.version_state || {};
+  const version = info?.version || pwaState.serverVersion || "—";
+  const previous = versionState.previous_version || "";
+  const startupUpgraded = Boolean(versionState.startup_upgraded);
+  const installed = Boolean(pwaState.installed || pwaState.standalone);
+  const canInstall = Boolean(pwaState.canInstall);
+  const standalone = Boolean(pwaState.standalone);
+  const updateReady = Boolean(pwaState.updateAvailable);
+  const pendingVersion = pwaState.pendingVersion || "";
+  const appliedVersion = pwaState.appliedVersion || "—";
+  const serverVersion = pwaState.serverVersion || version;
+  const steps = pwaState.manualSteps || [];
+  const installBadge = installed
+    ? badge("Installed app", "success")
+    : canInstall
+      ? badge("Ready to install", "accent")
+      : badge("Browser tab", "");
+  const updateBadge = pwaState.updating
+    ? badge("Updating…", "warning")
+    : updateReady
+      ? badge(pendingVersion ? `Update ${pendingVersion} ready` : "Update ready", "warning")
+      : badge("Up to date", "success");
+  const checked = pwaState.checkedAt ? relativeTime(pwaState.checkedAt) : "not checked yet";
+  return `<div class="lf-form lf-settings-form" id="app-updates-section">
+    <div class="lf-form-section">
+      <div class="lf-app-brand">
+        <img src="/assets/icons/leadforge-192.png" alt="LeadForge app icon" width="72" height="72">
+        <div>
+          <strong>LeadForge app</strong>
+          <span>Installable PWA with a branded desktop, taskbar, Dock, and Home Screen shortcut.</span>
+        </div>
+      </div>
+      <div class="lf-form-section-title lf-mt">Install on this device</div>
+      <div class="lf-kv"><span>App status</span><strong>${installBadge}</strong></div>
+      <div class="lf-kv"><span>Display mode</span><strong>${standalone ? "Standalone app window" : "Browser tab"}</strong></div>
+      <div class="lf-kv"><span>Platform</span><strong>${escapeText(titleCase(pwaState.platform || "browser"))}</strong></div>
+      <p class="lf-hint">If the browser did not add LeadForge to your desktop or taskbar automatically, install it here. The browser creates the shortcut with the LeadForge icon and opens the app in its own window.</p>
+      ${installed ? `<div class="lf-inline-note"><strong>LeadForge is installed.</strong> Open it from your desktop, taskbar, Dock, or Home Screen. Installing again is not required.</div>` : `
+        <div class="lf-actions">
+          <button type="button" class="lf-btn lf-btn--primary lf-btn--sm" id="install-pwa" ${canInstall ? "" : "disabled"}>${icon("download", 14)} Install LeadForge</button>
+          <button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" id="pwa-instructions">Show manual install steps</button>
+        </div>
+        <div class="lf-inline-note" id="pwa-install-help" ${canInstall ? "hidden" : ""}>
+          <strong>Manual install steps</strong>
+          <ol class="lf-number-list">${steps.map((step) => `<li>${escapeText(step)}</li>`).join("")}</ol>
+        </div>`}
+    </div>
+
+    <div class="lf-form-section">
+      <div class="lf-form-section-title">Application update</div>
+      <div class="lf-kv"><span>Server version</span><strong>${escapeText(serverVersion || "—")}</strong></div>
+      <div class="lf-kv"><span>Applied app version</span><strong>${escapeText(appliedVersion)}</strong></div>
+      <div class="lf-kv"><span>Update state</span><strong>${updateBadge}</strong></div>
+      ${startupUpgraded && previous ? `<div class="lf-kv"><span>Startup upgrade</span><strong>${escapeText(previous)} → ${escapeText(version)}</strong></div>` : ""}
+      <div class="lf-kv"><span>Last checked</span><strong>${escapeText(checked)}</strong></div>
+      ${updateReady ? `<div class="lf-inline-note lf-inline-note--warning"><strong>Update available${pendingVersion ? `: ${escapeText(pendingVersion)}` : ""}.</strong> Nothing has been applied automatically. Click <strong>Update app now</strong> when you are ready. LeadForge will activate the new version and reload the app.</div>` : `<div class="lf-inline-note">LeadForge checks for updates on startup. When a new version is ready, a notification appears here and in the topbar; the update is only applied when you choose it.</div>`}
+      <div class="lf-actions">
+        <button type="button" class="lf-btn ${updateReady ? "lf-btn--primary" : "lf-btn--ghost"} lf-btn--sm" id="apply-pwa-update" ${updateReady && !pwaState.updating ? "" : "disabled"}>${icon("refresh", 14)} ${pwaState.updating ? "Updating…" : updateReady ? "Update app now" : "No update to apply"}</button>
+        <button type="button" class="lf-btn lf-btn--ghost lf-btn--sm" id="check-pwa-update">Check for updates</button>
+      </div>
+      <div id="pwa-update-status" class="lf-provider-test">${pwaState.error ? `<div class="lf-inline-note lf-inline-note--warning">${escapeText(pwaState.error)}</div>` : ""}</div>
+    </div>
+
+    <div class="lf-form-section">
+      <div class="lf-form-section-title">Release notes</div>
+      <p class="lf-hint">LeadForge versions are generated from Conventional Commits by semantic-release and published as GitHub Releases.</p>
+      <div class="lf-actions">
+        <a class="lf-btn lf-btn--ghost lf-btn--sm" href="https://github.com/AbelShikanda/jobsearch/releases" target="_blank" rel="noreferrer">${icon("external", 14)} Open releases</a>
+      </div>
+    </div>
+  </div>`;
+}
+
 function systemSection(info) {
   const counts = info?.counts || {};
   return `<div class="lf-form lf-settings-form">
@@ -382,7 +461,7 @@ function legacySection(settings, flags, profile) {
   </div>`;
 }
 
-function renderSection(section, ctx, settings, info, backups, suppressions, flags, profile) {
+function renderSection(section, ctx, settings, info, backups, suppressions, flags, profile, pwaState) {
   switch (section) {
     case "appearance": return appearanceSection(settings);
     case "ai-config": return aiSection(settings);
@@ -391,6 +470,7 @@ function renderSection(section, ctx, settings, info, backups, suppressions, flag
     case "data": return dataSection(info, backups);
     case "suppression": return suppressionSection(suppressions);
     case "notifications": return notificationsSection(settings);
+    case "app": return appSection(settings, info, pwaState);
     case "system": return systemSection(info);
     case "server": return serverSection(info);
     case "legacy": return legacySection(settings, flags, profile);
@@ -488,6 +568,10 @@ export async function renderSettings(root, ctx) {
     ]);
   }
   const sectionLabel = SECTIONS.find(([id]) => id === section)?.[1] || "General";
+  if (section === "app") {
+    await checkPwaUpdates().catch(() => null);
+  }
+  const pwaState = getPwaState();
   root.innerHTML = `
     ${pageHead({
       eyebrow: "Management",
@@ -500,8 +584,8 @@ export async function renderSettings(root, ctx) {
     <div class="lf-settings-layout">
       ${settingsNav(section)}
       <div class="lf-settings-content">
-        <div class="lf-settings-content-head"><h2>${escapeText(sectionLabel)}</h2><span class="lf-muted">${section === "ai-config" ? "Administrative provider configuration" : section === "legacy" ? "Migrated functionality from the previous dashboard" : "Applies to this workspace and application"}</span></div>
-        ${renderSection(section, ctx, settings, info, backups.backups || [], suppressions.suppressions || [], flags, profile)}
+        <div class="lf-settings-content-head"><h2>${escapeText(sectionLabel)}</h2><span class="lf-muted">${section === "ai-config" ? "Administrative provider configuration" : section === "legacy" ? "Migrated functionality from the previous dashboard" : section === "app" ? "Install the PWA and apply updates only when you choose" : "Applies to this workspace and application"}</span></div>
+        ${renderSection(section, ctx, settings, info, backups.backups || [], suppressions.suppressions || [], flags, profile, pwaState)}
       </div>
     </div>`;
 
@@ -558,6 +642,57 @@ export async function renderSettings(root, ctx) {
     if (status) {
       status.innerHTML = `<div class="lf-inline-note lf-inline-note--warning">The server did not respond within 45 seconds. Check the terminal or <code>logs/server.log</code>, then start it manually.</div>`;
     }
+  });
+
+  // App installation and user-controlled updates.
+  root.querySelector("#install-pwa")?.addEventListener("click", async () => {
+    const snapshot = getPwaState();
+    if (!snapshot.canInstall) {
+      const help = root.querySelector("#pwa-install-help");
+      if (help) help.hidden = false;
+      return;
+    }
+    const choice = await promptPwaInstall();
+    await renderSettings(root, ctx);
+    if (choice?.outcome === "accepted") {
+      toast("LeadForge install requested. Confirm in your browser.", "success");
+    }
+  });
+  root.querySelector("#pwa-instructions")?.addEventListener("click", () => {
+    const help = root.querySelector("#pwa-install-help");
+    if (help) help.hidden = !help.hidden;
+  });
+  root.querySelector("#check-pwa-update")?.addEventListener("click", async () => {
+    const button = root.querySelector("#check-pwa-update");
+    const status = root.querySelector("#pwa-update-status");
+    if (button) button.disabled = true;
+    if (status) status.innerHTML = `<span class="lf-hint">Checking for updates…</span>`;
+    const snapshot = await checkPwaUpdates();
+    await renderSettings(root, ctx);
+    if (snapshot.error) {
+      toast(snapshot.error, "danger");
+    } else if (snapshot.updateAvailable) {
+      toast(`Update ${snapshot.pendingVersion || ""} is ready. Apply it when you choose.`, "info");
+    } else {
+      toast("LeadForge is up to date.", "success");
+    }
+  });
+  root.querySelector("#apply-pwa-update")?.addEventListener("click", async () => {
+    const snapshot = getPwaState();
+    if (!snapshot.updateAvailable) return;
+    const confirmed = await showConfirm(
+      "Apply the update now and reload LeadForge? Any unsaved changes on this page will be lost.",
+      {
+        title: "Update LeadForge",
+        okLabel: "Update app now",
+        cancelLabel: "Not now",
+        kind: "info",
+      },
+    );
+    if (!confirmed) return;
+    const status = root.querySelector("#pwa-update-status");
+    if (status) status.innerHTML = `<div class="lf-inline-note">Applying the update and reloading…</div>`;
+    await applyPwaUpdate();
   });
 
   // Settings forms.

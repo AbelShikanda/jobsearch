@@ -12,4 +12,7 @@
     /* localStorage can be blocked; Midnight remains the safe default. */
   }
   document.documentElement.setAttribute("data-theme", theme);
+  var colors = { midnight: "#0b0f16", ivory: "#f6f1e7", signal: "#000000" };
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", colors[theme] || colors.midnight);
 })();

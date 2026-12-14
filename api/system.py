@@ -7,6 +7,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+import app_version_state
 import config
 import database
 import migrations
@@ -61,6 +62,7 @@ def get_system_info(ctx: RequestContext) -> dict:
     return {
         "ok": True,
         "version": config.APP_VERSION,
+        "version_state": app_version_state.info(),
         "schema_version": database.current_version(ctx.conn),
         "latest_schema_version": migrations.LATEST_VERSION,
         "database": {
@@ -78,7 +80,13 @@ def get_system_info(ctx: RequestContext) -> dict:
 
 
 def get_server_info(ctx: RequestContext) -> dict:
-    return {"ok": True, "app": "LeadForge", "server": server_control.info()}
+    return {
+        "ok": True,
+        "app": "LeadForge",
+        "version": config.APP_VERSION,
+        "version_state": app_version_state.info(),
+        "server": server_control.info(),
+    }
 
 
 def restart_server(ctx: RequestContext) -> tuple[int, dict]:
